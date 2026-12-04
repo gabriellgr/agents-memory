@@ -1,0 +1,365 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+
+% -- TEMA E PALETA VISUAL ------------------------------------------
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\definecolor{primaryBlue}{RGB}{24, 43, 73}
+\definecolor{accentCyan}{RGB}{0, 168, 204}
+\definecolor{darkSlate}{RGB}{18, 24, 38}
+\definecolor{terminalCard}{RGB}{10, 15, 26}
+\definecolor{textMuted}{RGB}{160, 170, 185}
+\definecolor{kpiGreen}{RGB}{16, 185, 129}
+\definecolor{kpiOrange}{RGB}{245, 158, 11}
+\definecolor{kpiRed}{RGB}{239, 68, 68}
+
+\setbeamercolor{palette primary}{bg=primaryBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=darkSlate, fg=white}
+\setbeamercolor{palette tertiary}{bg=accentCyan, fg=white}
+\setbeamercolor{titlelike}{parent=palette primary, fg=white}
+\setbeamercolor{frametitle}{bg=primaryBlue, fg=white}
+
+% -- DADOS DO PROJETO ----------------------------------------------
+\title[\textbar\ UFRN 2026.2]{\textbf{Uma Memória, Vários Agentes}}
+\subtitle{Orquestrador Local Multi-Agente com Governança de Escopo e Memória Compartilhada}
+\author[Gabriell Gregório]{Discente: \textbf{Gabriell Gregório}}
+\institute[UFRN]{Universidade Federal do Rio Grande do Norte -- UFRN \\ Departamento de Comunicação e Engenharia (DCO) \\ Disciplina: Engenharia de Software -- Prof. Dr. Hertz Wilton de Castro Lins}
+\date{Unidade II -- 2026.2}
+
+\begin{document}
+
+% -----------------------------------------------------------------
+% SLIDE 1: CAPA
+% -----------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 2: CONTEXTO E DOMÍNIO DO PROBLEMA
+% -----------------------------------------------------------------
+\begin{frame}{Contexto \& Domínio do Problema}
+\small
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=red!80!black, fg=white}
+    \setbeamercolor{block body}{bg=red!6, fg=black}
+    \begin{block}{\textbf{Problemas Atuais no Mercado}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Controle Ausente de Escopo e Custo:}
+        Desenvolvedores usam múltiplos agentes (Claude Code, Codex, Antigravity) sem limites rígidos de quais arquivos podem ser alterados ou tetos orçamentários por prompt.
+        \item \textbf{Silos Proprietários de Memória:}
+        Cada plataforma armazena contexto em formatos isolados (\texttt{CLAUDE.md}, \texttt{AGENTS.md}, \texttt{.gemini}), exigindo \textbf{Ctrl+C / Ctrl+V manual} constante.
+      \end{itemize}
+    \end{block}
+  \end{column}
+
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=blue!80!black, fg=white}
+    \setbeamercolor{block body}{bg=blue!6, fg=black}
+    \begin{block}{\textbf{Stakeholders \& Proposta de Valor}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Stakeholder Central:} Desenvolvedores individuais (Freelancers e Estudantes).
+        \item \textbf{Proposta de Valor:}
+        \begin{itemize}
+          \item Prevenção de alterações destrutivas via \textit{Policy Engine}.
+          \item Hub unificado que compila e despacha a memória para todos os agentes.
+          \item Terminal ergonômico integrado ao sistema de arquivos real.
+        \end{itemize}
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 3: MVP -- É, NÃO É, FAZ, NÃO FAZ
+% -----------------------------------------------------------------
+\begin{frame}[t]{Painel MVP: É, Não é, Faz, Não faz}
+\vspace{-0.3cm}
+\begin{columns}[T]
+  % Coluna Esquerda
+  \begin{column}{0.49\textwidth}
+    \setbeamercolor{block title}{bg=blue!85!black, fg=white}
+    \setbeamercolor{block body}{bg=blue!8, fg=black}
+    \begin{block}{\textbf{É}}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.1em}
+        \item \textbf{Orquestrador CLI local} para múltiplos agentes (Claude, Codex, Antigravity).
+        \item \textbf{Middleware e Sandbox}: intercepta alterações de arquivo antes de tocarem o disco.
+        \item \textbf{Hub Compilador de Contexto}: despacha regras centrais para \texttt{CLAUDE.md}, \texttt{AGENTS.md} e \texttt{.gemini}.
+      \end{itemize}
+    \end{block}
+
+    \vspace{0.08cm}
+
+    \setbeamercolor{block title}{bg=teal!75!black, fg=white}
+    \setbeamercolor{block body}{bg=teal!8, fg=black}
+    \begin{block}{\textbf{Faz}}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.1em}
+        \item \textbf{Bloqueia ações fora de escopo} (\texttt{config/**}, \texttt{.env*}) antes do disco.
+        \item \textbf{Monitora KPIs}: custo/sessão, latência, tokens e bloqueios.
+        \item \textbf{Compila e despacha} memória central (\texttt{CLAUDE.md}, etc.).
+      \end{itemize}
+    \end{block}
+  \end{column}
+
+  % Coluna Direita
+  \begin{column}{0.49\textwidth}
+    \setbeamercolor{block title}{bg=orange!90!black, fg=white}
+    \setbeamercolor{block body}{bg=orange!8, fg=black}
+    \begin{block}{\textbf{Não é}}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.1em}
+        \item \textbf{Não é uma nova LLM} proprietária (orquestra modelos de mercado).
+        \item \textbf{Não é uma IDE completa} (VS Code/Cursor), mas um CLI de execução.
+        \item \textbf{Não é plataforma SaaS/nuvem} multi-tenant para times.
+      \end{itemize}
+    \end{block}
+
+    \vspace{0.08cm}
+
+    \setbeamercolor{block title}{bg=red!80!black, fg=white}
+    \setbeamercolor{block body}{bg=red!8, fg=black}
+    \begin{block}{\textbf{Não faz}}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.1em}
+        \item \textbf{Não resolve conflitos lógicos} de código automaticamente.
+        \item \textbf{Não faz faturamento} ou recarga de saldo de APIs.
+        \item \textbf{Não realiza deploy/CI-CD} para produção em nuvem.
+        \item \textbf{Não altera arquivos} fora do projeto ativo.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 4: RESTRIÇÕES DO PROJETO
+% -----------------------------------------------------------------
+\begin{frame}{Restrições do Projeto}
+\small
+\begin{itemize}\setlength\itemsep{0.45em}
+  \item \textbf{Escopo:} Operação estritamente local; voltada para um único desenvolvedor por máquina, eliminando dependências de servidores corporativos na fase de MVP.
+  \item \textbf{Regras de Negócio (Segurança de Arquivos):} Bloqueio determinístico e mandatório em padrões protegidos (\texttt{config/**}, \texttt{.env*}, \texttt{.git/**}). Nenhuma alucinação do modelo pode sobrepor essa trava.
+  \item \textbf{Métricas \& Orçamento:} Teto financeiro máximo por requisição (\texttt{\$0.85/req}) e orçamento estrito de raciocínio (\textit{thinking budget} $\le 45\text{s}$).
+  \item \textbf{Aspectos Legais e Privacidade:} Credenciais e código-fonte confidenciais permanecem na máquina do usuário; nenhuma chave ou segredo é compartilhado publicamente.
+  \item \textbf{Recursos Computacionais:} Execução rápida em ambiente padrão de desenvolvimento (Node.js no Linux/macOS) sem necessidade de infraestrutura pesada ou GPUs locais.
+\end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 5: OBJETIVOS E KPIs (IMPACTO ESPERADO)
+% -----------------------------------------------------------------
+\begin{frame}{Objetivos Específicos \& Indicadores de Desempenho (KPIs)}
+\small
+\textbf{Objetivo Geral:} Instrumentalizar desenvolvedores com governança e interoperabilidade entre múltiplos agentes de codificação em um ambiente unificado.
+
+\vspace{0.25cm}
+\begin{table}[]
+\centering
+\scriptsize
+\begin{tabular}{p{5.8cm}p{6.8cm}}
+\toprule
+\textbf{Objetivo Específico} & \textbf{KPI / Métrica Mensurável} \\
+\midrule
+\textbf{1. Controlar Custos de API} & \textbf{Custo por Requisição/Sessão:} Consumo médio mantido abaixo de \textbf{\$0.05/req} (com teto configurado de \$0.85/req). \\
+\midrule
+\textbf{2. Otimizar Ciclo de Resposta} & \textbf{Tempo Médio de Raciocínio (Latency):} Ciclo de pensamento + execução mantido abaixo de \textbf{3.0 segundos}. \\
+\midrule
+\textbf{3. Garantir Integridade de Código} & \textbf{Ações Bloqueadas Fora do Escopo:} Eficácia de \textbf{100\%} em interceptar tentativas de escrita em arquivos protegidos. \\
+\midrule
+\textbf{4. Eliminar Retrabalho de Contexto} & \textbf{Tempo \& Tokens Economizados:} Redução de $\ge$\textbf{70\%} de reexplicações manuais ($\sim$4h de trabalho e 48k tokens reaproveitados). \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 6: ESTÓRIAS DOS USUÁRIOS (MAPEAMENTO 1:1 COM PROTÓTIPOS)
+% -----------------------------------------------------------------
+\begin{frame}{Estórias dos Usuários (Mapeamento 1:1 com Telas)}
+\small
+\begin{table}[]
+\centering
+\scriptsize
+\begin{tabular}{cp{7.4cm}cp{3.4cm}}
+\toprule
+\textbf{ID} & \textbf{Estória do Usuário (Fluxo Sequencial)} & \textbf{Prior.} & \textbf{Protótipo / Tela} \\
+\midrule
+\textbf{EU1} & \textbf{Como usuário}, quero conectar meus agentes de IA inserindo chaves de API (ou ativando modo simulado), para que o orquestrador acesse os modelos. & \textbf{Alta} & \textbf{Protótipo 1:} Conexão e Autenticação (\texttt{/auth}) \\
+\midrule
+\textbf{EU2} & \textbf{Como usuário}, quero configurar os limites de segurança (teto financeiro e pastas restritas), para garantir controle antes de qualquer execução. & \textbf{Alta} & \textbf{Protótipo 2:} Governança e Políticas (\texttt{/policy}) \\
+\midrule
+\textbf{EU3} & \textbf{Como usuário}, quero navegar por pastas reais (\texttt{\textasciitilde}) e selecionar arquivos (\texttt{@}) com autocompletes, para despachar comandos rapidamente. & \textbf{Média} & \textbf{Protótipo 3:} Terminal Shell Interativo \\
+\midrule
+\textbf{EU4} & \textbf{Como usuário}, quero que o conhecimento aprendido por um agente seja sincronizado automaticamente nos arquivos dos outros, eliminando reexplicação. & \textbf{Alta} & \textbf{Protótipo 4:} Hub de Memória (\texttt{/memory}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 7: PROTÓTIPO 1 -- CENÁRIO DA EU1 (CONEXÃO & AUTENTICAÇÃO)
+% -----------------------------------------------------------------
+\begin{frame}{Protótipo 1: Conexão e Autenticação de Agentes (EU1)}
+\small
+\textbf{Estória Atendida (EU1):} \textit{Conexão segura de agentes via credenciais de API ou modo simulado.} \\
+\textbf{Componente CLI:} \texttt{Assistente de Conexão e Autenticação (/auth)}
+
+\vspace{0.12cm}
+\begin{tcolorbox}[colback=darkSlate, colframe=primaryBlue, arc=2mm, boxrule=0.6mm, top=2mm, bottom=2mm, left=3mm, right=3mm]
+  \ttfamily\scriptsize\color{white}
+  \textbf{\textcolor{accentCyan}{[*] AGENT MESH}} \textbf{-- ASSISTENTE DE CONEXÃO E AUTENTICAÇÃO} \\
+  \textcolor{textMuted}{Selecione o provedor e configure a credencial de acesso:}
+
+  \vspace{0.12cm}
+  \begin{tcolorbox}[colback=terminalCard, colframe=accentCyan!60!black, arc=1mm, boxrule=0.3mm, top=1.5mm, bottom=1.5mm]
+    \ttfamily\tiny\color{white}
+    \textbf{\textcolor{accentCyan}{> [1] Claude Code (Anthropic)}} \textbar\ \textcolor{textMuted}{Modelo: claude-3-7-sonnet} \\
+    \ \ \ \textcolor{textMuted}{Status:} \textcolor{kpiGreen}{\textbf{CONECTADO}} \textbar\ \textcolor{textMuted}{Chave:} \textbf{sk-ant-api03-********************} \textcolor{kpiGreen}{[VALIDADA]} \\[0.1cm]
+    \ \ [2] OpenAI Codex (o3-mini) \textbar\ \textcolor{textMuted}{Status:} \textcolor{kpiGreen}{\textbf{CONECTADO}} \textbar\ \textcolor{textMuted}{Via: OPENAI\_API\_KEY} \\[0.1cm]
+    \ \ [3] Google Antigravity (Gemini) \textbar\ \textcolor{textMuted}{Status:} \textcolor{kpiGreen}{\textbf{CONECTADO}} \textbar\ \textcolor{textMuted}{Via: GEMINI\_API\_KEY} \\[0.1cm]
+    \ \ [4] Modo Demo (Simulado)   \textbar\ \textcolor{kpiOrange}{[Disponível para testes sem consumo]}
+  \end{tcolorbox}
+  \textcolor{textMuted}{\textit{Navegue com $\uparrow/\downarrow$ e tecle Enter para validar credencial ou alternar modo.}}
+\end{tcolorbox}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 8: PROTÓTIPO 2 -- CENÁRIO DA EU2 (GOVERNANÇA & POLÍTICAS)
+% -----------------------------------------------------------------
+\begin{frame}{Protótipo 2: Governança de Escopo e Limites de Segurança (EU2)}
+\small
+\textbf{Estória Atendida (EU2):} \textit{Parametrização de teto financeiro e proteção determinística de arquivos sensíveis.} \\
+\textbf{Componente CLI:} \texttt{Guardião de Políticas e Configurações (/policy \& /config)}
+
+\vspace{0.12cm}
+\begin{tcolorbox}[colback=darkSlate, colframe=primaryBlue, arc=2mm, boxrule=0.6mm, top=2mm, bottom=2mm, left=3mm, right=3mm]
+  \ttfamily\scriptsize\color{white}
+  \textbf{\textcolor{accentCyan}{[*] AGENT MESH}} \textbf{-- GUARDIÃO DE POLÍTICAS \& LIMITES} \\
+  \textcolor{textMuted}{Definição de tetos orçamentários e regras de escopo ativas no cluster:}
+
+  \vspace{0.1cm}
+  \begin{tcolorbox}[colback=terminalCard, colframe=kpiOrange!70!black, arc=1mm, boxrule=0.3mm, top=1mm, bottom=1mm]
+    \ttfamily\tiny\color{white}
+    \textbf{\textcolor{kpiOrange}{TETOS OPERACIONAIS E ORÇAMENTO}} \\
+    \textbullet{} Teto Máximo por Prompt: \textbf{\textcolor{kpiOrange}{\$0.85 USD}} \textbar\ Timeout de Raciocínio: \textbf{45 segundos} \\
+    \textbullet{} Modo de Execução: \textbf{Cadeia Cooperativa Ativa} (Claude $\rightarrow$ Codex)
+  \end{tcolorbox}
+
+  \begin{tcolorbox}[colback=terminalCard, colframe=kpiRed!70!black, arc=1mm, boxrule=0.3mm, top=1mm, bottom=1mm]
+    \ttfamily\tiny\color{white}
+    \textbf{\textcolor{kpiRed}{REGRAS DE ESCOPO DE ARQUIVOS (POLICY ENGINE)}} \\
+    1. \texttt{src/**} \dotfill \textcolor{kpiGreen}{\textbf{[PERMITIDO]}} \textbar\ Código-fonte da aplicação \\
+    2. \texttt{tests/**} \dotfill \textcolor{kpiGreen}{\textbf{[PERMITIDO]}} \textbar\ Testes unitários e integração \\
+    3. \texttt{config/**} \dotfill \textcolor{kpiRed}{\textbf{[BLOQUEADO]}} \textbar\ Configurações de infraestrutura restritas \\
+    4. \texttt{.env*} \dotfill \textcolor{kpiRed}{\textbf{[BLOQUEADO]}} \textbar\ Variáveis de ambiente protegidas
+  \end{tcolorbox}
+\end{tcolorbox}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 9: PROTÓTIPO 3 -- CENÁRIO DA EU3 (TERMINAL & NAVEGAÇÃO)
+% -----------------------------------------------------------------
+\begin{frame}{Protótipo 3: Terminal Interativo \& Navegação Preditiva (EU3)}
+\small
+\textbf{Estória Atendida (EU3):} \textit{Navegação rápida em diretórios reais (\textasciitilde) e arquivos (@) com autocompletes.} \\
+\textbf{Componente CLI:} \texttt{Terminal Shell com Autossugestão Fish-Style e Grade Tab}
+
+\vspace{0.12cm}
+\begin{tcolorbox}[colback=darkSlate, colframe=primaryBlue, arc=2mm, boxrule=0.6mm, top=2mm, bottom=2mm, left=3mm, right=3mm]
+  \ttfamily\scriptsize\color{white}
+  \textbf{\textcolor{accentCyan}{[*] AGENT MESH v0.5.0}} \textbar\ \textcolor{textMuted}{Terminal Shell Interativo} \\
+  \textcolor{textMuted}{workspace:} \textcolor{accentCyan}{\textasciitilde.../projects/synex} \textbar\ \textcolor{textMuted}{guardrail:} \textcolor{kpiGreen}{ATIVO} \textbar\ \textcolor{textMuted}{model:} \textcolor{accentCyan}{claude-3-7-sonnet}
+
+  \vspace{0.1cm}
+  \textcolor{textMuted}{\textbf{Navegação Real de Arquivos no Disco:}} \\
+  \textbullet{} Digite \textcolor{kpiOrange}{\texttt{\textasciitilde}} para autocompletar pastas reais do computador \\
+  \textbullet{} Digite \textcolor{kpiOrange}{\texttt{@}} para autocompletar arquivos do projeto ativo
+
+  \vspace{0.08cm}
+  \begin{tcolorbox}[colback=terminalCard, colframe=accentCyan!50!black, arc=1mm, boxrule=0.3mm, top=1.2mm, bottom=1.2mm]
+    \ttfamily\tiny\color{white}
+    \textcolor{textMuted}{Arquivos sugeridos ao pressionar Tab:} \\
+    \textcolor{accentCyan}{src/App.jsx} \quad \textcolor{accentCyan}{src/main.jsx} \quad \textcolor{accentCyan}{src/middlewares/auth.ts} \quad \textcolor{textMuted}{package.json}
+  \end{tcolorbox}
+
+  \vspace{0.08cm}
+  \scriptsize
+  \textcolor{accentCyan}{\textbf{|}} \textcolor{kpiGreen}{\textbf{>}} \textbf{Refatore @src/middlewares/auth.ts} \textcolor{textMuted}{// [Tab p/ listar | $\rightarrow$ p/ aceitar]}
+\end{tcolorbox}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 10: PROTÓTIPO 4 -- CENÁRIO DA EU4 (MEMÓRIA COMPARTILHADA)
+% -----------------------------------------------------------------
+\begin{frame}{Protótipo 4: Hub de Memória Compartilhada e Sincronização (EU4)}
+\small
+\textbf{Estória Atendida (EU4):} \textit{Despacho automático de convenções aprendidas para os formatos nativos dos agentes.} \\
+\textbf{Componente CLI:} \texttt{Inspetor e Despachante de Contexto (/memory)}
+
+\vspace{0.12cm}
+\begin{tcolorbox}[colback=darkSlate, colframe=primaryBlue, arc=2mm, boxrule=0.6mm, top=2mm, bottom=2mm, left=3mm, right=3mm]
+  \ttfamily\scriptsize\color{white}
+  \textbf{\textcolor{accentCyan}{[*] AGENT MESH}} \textbf{-- HUB DE MEMÓRIA COMPARTILHADA} \\
+  \textcolor{textMuted}{Sincronização bidirecional ativa com formatos nativos dos agentes:}
+
+  \vspace{0.1cm}
+  \begin{tcolorbox}[colback=terminalCard, colframe=kpiGreen!70!black, arc=1mm, boxrule=0.3mm, top=1mm, bottom=1mm]
+    \ttfamily\tiny\color{white}
+    \textbf{\textcolor{kpiGreen}{SINCRONIZAÇÃO NATIVA EM ARQUIVOS DO PROJETO}} \\
+    \textbullet{} \texttt{\textasciitilde/.claude/CLAUDE.md} \dotfill \textcolor{kpiGreen}{\textbf{[SINCRONIZADO]}} (Claude Code) \\
+    \textbullet{} \texttt{\textasciitilde/.codex/memories/memory\_summary.md} \dotfill \textcolor{kpiGreen}{\textbf{[SINCRONIZADO]}} (Codex) \\
+    \textbullet{} \texttt{\textasciitilde/.gemini/antigravity/brain/} \dotfill \textcolor{kpiGreen}{\textbf{[SINCRONIZADO]}} (Antigravity)
+  \end{tcolorbox}
+
+  \begin{tcolorbox}[colback=terminalCard, colframe=primaryBlue!80!black, arc=1mm, boxrule=0.3mm, top=1mm, bottom=1mm]
+    \ttfamily\tiny\color{white}
+    \textbf{\textcolor{accentCyan}{CONVENÇÕES INDEXADAS NO CLUSTER (COMPARTILHADAS)}} \\
+    \textbullet{} \textbf{[Codex]:} ``Projeto utiliza estritamente pnpm como gerenciador de pacotes.'' \\
+    \textbullet{} \textbf{[Antigravity]:} ``Vite deve rodar sempre na porta 5173 para evitar conflitos.'' \\
+    \textbullet{} \textbf{[Claude Code]:} ``Arquitetura adota padrão repositório em src/repositories/.''
+  \end{tcolorbox}
+\end{tcolorbox}
+\end{frame}
+\small
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=teal!80!black, fg=white}
+    \setbeamercolor{block body}{bg=teal!6, fg=black}
+    \begin{block}{\textbf{Entregas Validadas na II Unidade}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Viabilidade Técnica Comprovada:} Terminal operacional em Node.js com inspeção do sistema de arquivos real.
+        \item \textbf{Governança Funcional:} O \textit{Policy Engine} bloqueia com sucesso violações em \texttt{config/**} e \texttt{.env*}.
+        \item \textbf{Painel de KPIs Integrado:} Visualização imediata dos 4 indicadores no próprio CLI.
+      \end{itemize}
+    \end{block}
+  \end{column}
+
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=primaryBlue, fg=white}
+    \setbeamercolor{block body}{bg=primaryBlue!6, fg=black}
+    \begin{block}{\textbf{Próximos Passos (III Unidade)}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Integração de APIs Reais:} Conexão com os SDKs oficiais da Anthropic e OpenAI.
+        \item \textbf{Sincronizador Automático de Arquivos:} Compilação ativa e contínua entre \texttt{CLAUDE.md} e \texttt{AGENTS.md}.
+        \item \textbf{Suíte de Testes com Oráculo:} Validação automatizada pós-patch com rollback seguro.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+
+\vspace{0.4cm}
+\centering
+\textbf{\large Obrigado! Dúvidas?}
+\end{frame}
+
+\end{document}

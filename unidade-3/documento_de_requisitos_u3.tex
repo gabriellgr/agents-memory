@@ -1,0 +1,660 @@
+\documentclass[12pt,a4paper]{article}
+
+% -- CODIFICAÇÃO, IDIOMA E FONTE (SANS-SERIF ESTILO ARIAL/HELVETICA)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+% -- MARGENS E LAYOUT LIMPO (ESTILO DOCUMENTO DO MODELO) -----------
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% -- TABELAS, IMAGENS, DIAGRAMAS E LINKS ---------------------------
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% -- COR ÚNICA DISCRETA DO CABEÇALHO DE TABELA DO MODELO -----------
+\definecolor{headerBlue}{RGB}{217, 232, 245}
+\definecolor{lightGray}{RGB}{245, 245, 245}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!70!black,
+  pdftitle={Documento de Requisitos - Uma Memoria, Varios Agentes},
+  pdfauthor={Gabriell Gregorio}
+}
+
+% -- TÍTULOS SÓBRIOS EM PRETO (IGUAL AO MODELO) --------------------
+\titleformat{\section}{\large\bfseries}{\thesection.\ }{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection\ }{0pt}{}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.35}
+
+\begin{document}
+
+% =================================================================
+% 0. IDENTIFICAÇÃO (CAPA NO FORMATO EXATO DO MODELO UFRN)
+% =================================================================
+\begin{titlepage}
+  \noindent
+  \begin{minipage}[c]{0.22\textwidth}
+    \IfFileExists{ufrn_logo.jpg}{%
+      \includegraphics[width=2.9cm]{ufrn_logo.jpg}%
+    }{%
+      \fbox{\parbox[c][2.6cm][c]{2.5cm}{\centering\scriptsize Brasão\\UFRN}}%
+    }
+  \end{minipage}
+  \hfill
+  \begin{minipage}[c]{0.75\textwidth}
+    \centering
+    \textbf{\normalsize UNIVERSIDADE FEDERAL DO RIO GRANDE DO NORTE}\\[0.15cm]
+    \textbf{\normalsize DEPARTAMENTO DE ENGENHARIA DE}\\[0.1cm]
+    \textbf{\normalsize COMUNICAÇÕES}\\[0.15cm]
+    \textbf{\normalsize DISCIPLINA ENGENHARIA DE SOFTWARE}
+  \end{minipage}
+
+  \vspace{6.0cm}
+
+  \begin{center}
+    {\normalsize\bfseries Projeto da Disciplina Engenharia de Software}\\[0.55cm]
+    {\normalsize\bfseries Documento de Requisitos}\\[0.45cm]
+    {\normalsize\textit{Uma Memória, Vários Agentes (Agent Mesh)}}\\[0.75cm]
+    {\normalsize Gabriell Gregório}\\[0.45cm]
+    {\normalsize 04 de dezembro de 2026}
+  \end{center}
+
+  \vfill
+\end{titlepage}
+
+% =================================================================
+% 1. INTRODUÇÃO
+% =================================================================
+\section{Introdução}
+
+\subsection{Motivações}
+No fluxo atual de desenvolvimento de software, desenvolvedores individuais utilizam simultaneamente múltiplos agentes de codificação baseados em Modelos de Linguagem (LLMs), como \textit{Claude Code}, \textit{OpenAI Codex} e \textit{Google Antigravity}. Entretanto, cada ferramenta mantém sua própria estrutura isolada de contexto e memória (\texttt{CLAUDE.md}, \texttt{AGENTS.md}, \texttt{.gemini}), obrigando o desenvolvedor a reexplicar regras arquiteturais e convenções do projeto manualmente a cada troca de agente. Esse retrabalho desperdiça horas de engenharia e consome tokens desnecessariamente.
+
+Adicionalmente, o uso direto de agentes em terminal sem uma camada determinística de governança expõe o projeto a alterações acidentais em arquivos críticos (\texttt{.env*}, \texttt{config/**}, \texttt{.git/**}) e a gastos financeiros imprevistos por requisição de API.
+
+\subsection{Descrição Breve das Funções do Sistema}
+O sistema \textbf{Uma Memória, Vários Agentes (Agent Mesh)} é um orquestrador CLI local (arquitetura \textit{Agent Harness}) que unifica a operação de múltiplos agentes de IA em uma única interface de terminal, oferecendo:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.2em]
+  \item \textbf{Hub de Memória Compartilhada e Reutilização de Contexto:} captura fatos e convenções aprendidos por qualquer agente, sincroniza automaticamente os arquivos nativos de todas as plataformas conectadas e contabiliza o KPI de reutilização de memória (tokens e tempo economizados).
+  \item \textbf{Middleware de Interceptação e Sandbox (\textit{Policy Engine}):} intercepta ações de escrita antes que toquem o disco local, bloqueando modificações em caminhos protegidos e aplicando tetos rígidos de custo (\texttt{\$0.85/req}) e tempo (\texttt{45s}).
+  \item \textbf{Terminal Shell Interativo:} permite navegação em pastas reais (\texttt{\textasciitilde}), seleção de arquivos com autocompletes (\texttt{@}) e consulta ao painel de indicadores (\texttt{/kpi}).
+\end{itemize}
+
+\subsection{Alinhamento com Objetivos Estratégicos e KPIs}
+O sistema atende ao objetivo estratégico de reduzir o retrabalho de contexto e o custo operacional no desenvolvimento assistido por múltiplos agentes, garantindo integridade do código-fonte. Os indicadores esperados (KPIs) são:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{4.8cm}|X|}
+\hline
+\rowcolor{headerBlue}
+\textbf{Objetivo Específico} & \textbf{KPI / Métrica Mensurável} \\
+\hline
+\textbf{1. Reutilizar Memória Multi-Agente (KPI Principal)} & Redução $\ge$ 70\% nas reexplicações manuais entre agentes, com rastreamento automático de tokens reutilizados ($\sim$48k tokens/sessão) e horas de trabalho economizadas. \\
+\hline
+\textbf{2. Garantir Integridade de Código} & 100\% de eficácia no bloqueio determinístico de tentativas de escrita em arquivos protegidos (\texttt{config/**}, \texttt{.env*}). \\
+\hline
+\textbf{3. Controlar Custos de API} & Consumo médio mantido abaixo de \$0.05/req, com teto máximo configurável de \$0.85/req. \\
+\hline
+\textbf{4. Otimizar Ciclo de Resposta} & Tempo médio de raciocínio e execução mantido abaixo de 3.0 segundos (limite máximo de 45 segundos). \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =================================================================
+% 2. ATORES
+% =================================================================
+\section{Atores}
+
+A tabela a seguir descreve os atores que interagem com o sistema e seus respectivos objetivos:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.4cm}|L{2.2cm}|X|}
+\hline
+\rowcolor{headerBlue}
+\textbf{Ator} & \textbf{Tipo} & \textbf{Descrição e Objetivos} \\
+\hline
+Desenvolvedor Individual & Primário & Profissional ou estudante que utiliza múltiplos agentes de IA localmente. Busca reutilizar conhecimento entre agentes sem retrabalho, acompanhar KPIs de economia de memória/custo, configurar regras de proteção de arquivos e despachar instruções pelo terminal. \\
+\hline
+Provedores de Agentes de IA & Secundário & Sistemas externos de codificação (\textit{Claude Code}, \textit{OpenAI Codex} e \textit{Google Antigravity}) acessados por API ou modo simulado. Recebem o contexto compartilhado, geram patches de código e retornam métricas de execução. \\
+\hline
+Sistema de Arquivos Local & Secundário & Armazenamento da máquina do usuário que fornece a árvore real do projeto, guarda os arquivos nativos de memória sincronizados (\texttt{CLAUDE.md}, \texttt{memory\_summary.md}, \texttt{.gemini/}) e é protegido contra escritas fora do escopo. \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =================================================================
+% 3. PAINEL MVP
+% =================================================================
+\section{Painel MVP}
+
+O escopo do Produto Mínimo Viável (MVP) foi definido por meio da matriz \textit{É, Não é, Faz, Não faz}:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|X|X|}
+\hline
+\rowcolor{headerBlue}
+\textbf{É} & \textbf{Não é} \\
+\hline
+\begin{itemize}[leftmargin=1.1em, itemsep=0.15em, topsep=2pt]
+  \item Orquestrador CLI local para múltiplos agentes (Claude, Codex, Antigravity).
+  \item Middleware e Sandbox que intercepta alterações de arquivo antes de tocarem o disco.
+  \item Hub Compilador de Contexto que despacha a memória central para \texttt{CLAUDE.md}, \texttt{AGENTS.md} e \texttt{.gemini}.
+\end{itemize}
+&
+\begin{itemize}[leftmargin=1.1em, itemsep=0.15em, topsep=2pt]
+  \item Não é uma nova LLM proprietária (orquestra modelos de mercado).
+  \item Não é uma IDE completa (como VS Code ou Cursor), mas uma ferramenta CLI.
+  \item Não é uma plataforma SaaS ou em nuvem multi-tenant para equipes.
+\end{itemize} \\
+\hline
+\rowcolor{headerBlue}
+\textbf{Faz} & \textbf{Não faz} \\
+\hline
+\begin{itemize}[leftmargin=1.1em, itemsep=0.15em, topsep=2pt]
+  \item Reutiliza e sincroniza memória entre agentes, medindo tokens e tempo economizados (KPI principal).
+  \item Bloqueia ações fora de escopo (\texttt{config/**}, \texttt{.env*}) antes de alterar o disco.
+  \item Monitora KPIs de sessão: reuso de memória, custo, latência e bloqueios.
+\end{itemize}
+&
+\begin{itemize}[leftmargin=1.1em, itemsep=0.15em, topsep=2pt]
+  \item Não resolve conflitos lógicos de código automaticamente.
+  \item Não faz auto-commit ou push no Git sem aprovação do usuário.
+  \item Não executa loops infinitos de autocorreção (respeita tetos rígidos).
+  \item Não sincroniza dados em nuvem (opera 100\% localmente).
+\end{itemize} \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =================================================================
+% 4. ESTÓRIAS DO USUÁRIO
+% =================================================================
+\section{Estórias do Usuário}
+
+As estórias a seguir apresentam a declaração informal das funcionalidades sob a perspectiva do ator primário:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|C{1.0cm}|X|C{1.8cm}|L{1.9cm}|}
+\hline
+\rowcolor{headerBlue}
+\textbf{ID} & \textbf{Estória do Usuário} & \textbf{Prioridade} & \textbf{Módulo} \\
+\hline
+EU1 & Como desenvolvedor, quero conectar meus agentes de IA inserindo chaves de API (ou ativando modo simulado), para que o orquestrador possa acionar os modelos. & Alta & \texttt{/auth} \\
+\hline
+EU2 & Como desenvolvedor, quero configurar limites de segurança (teto financeiro e pastas restritas), para impedir alterações destrutivas e gastos imprevistos antes da execução. & Alta & \texttt{/policy} \\
+\hline
+EU3 & Como desenvolvedor, quero navegar por pastas reais (\texttt{\textasciitilde}) e selecionar arquivos do projeto (\texttt{@}) com autocompletes no terminal, para despachar comandos com agilidade. & Média & Terminal Shell \\
+\hline
+EU4 & Como desenvolvedor, quero que o conhecimento aprendido por um agente seja reutilizado e sincronizado automaticamente nos arquivos dos demais agentes, medindo o KPI de economia de tokens e tempo, para eliminar reexplicações manuais. & Crítica & \texttt{/memory} e \texttt{/kpi} \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =================================================================
+% 5. MATRIZ DE PRIORIZAÇÃO DE REQUISITOS
+% =================================================================
+\section{Matriz de Priorização de Requisitos}
+
+Para priorizar o desenvolvimento das funcionalidades, utilizou-se a \textbf{Matriz GUT} ($\text{Prioridade} = \text{Gravidade} \times \text{Urgência} \times \text{Tendência}$), em escala de 1 (baixo) a 5 (crítico):
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{|C{1.0cm}|X|C{0.6cm}|C{0.6cm}|C{0.6cm}|C{1.2cm}|C{1.1cm}|}
+\hline
+\rowcolor{headerBlue}
+\textbf{ID} & \textbf{Requisito Funcional (Estória Relacionada)} & \textbf{G} & \textbf{U} & \textbf{T} & \textbf{G$\times$U$\times$T} & \textbf{Ordem} \\
+\hline
+RF01 & Reutilizar e sincronizar memória compartilhada entre agentes com contabilização do KPI de economia de tokens e tempo (EU4). & 5 & 5 & 5 & \textbf{125} & 1\textordmasculine \\
+\hline
+RF02 & Conectar e autenticar provedores de IA via chave de API local, link de autenticação (OAuth) ou modo demo simulado (EU1). & 5 & 5 & 4 & \textbf{100} & 2\textordmasculine \\
+\hline
+RF03 & Configurar regras de escopo e interceptar alterações em arquivos protegidos (\texttt{config/**}, \texttt{.env*}) com teto de custo (EU2). & 5 & 4 & 4 & 80 & 3\textordmasculine \\
+\hline
+RF04 & Exibir painel de KPIs consolidados da sessão (reuso de memória, custo, latência e bloqueios) (EU4). & 4 & 4 & 4 & 64 & 4\textordmasculine \\
+\hline
+RF05 & Navegar diretórios reais (\texttt{\textasciitilde}) e autocompletar arquivos do projeto (\texttt{@}) com sugestões via \texttt{Tab} (EU3). & 3 & 3 & 3 & 27 & 5\textordmasculine \\
+\hline
+RF06 & Exibir diff Git atômico das alterações aplicadas pelo agente após a execução (EU3). & 3 & 2 & 2 & 12 & 6\textordmasculine \\
+\hline
+\end{tabularx}
+\end{table}
+
+Os dois requisitos de maior pontuação (\textbf{RF01 -- 125 pontos} e \textbf{RF02 -- 100 pontos}) foram selecionados para especificação detalhada e validação direta no protótipo executável.
+
+% =================================================================
+% 6. PROTÓTIPO DE INTERFACES (BAIXA RESOLUÇÃO)
+% =================================================================
+\section{Protótipo de Interfaces (Baixa Resolução)}
+
+Os wireframes de baixa resolução abaixo representam a estrutura e os componentes das telas associadas às estórias do usuário (EU1 a EU4):
+
+\vspace{0.15cm}
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+  \textbf{\small Protótipo 1 -- Autenticação (/auth) [EU1]}\\[0.1cm]
+  \fbox{\parbox{0.95\linewidth}{
+    \ttfamily\scriptsize
+    \textbf{[AGENT MESH -- CONEXÃO DE AGENTES]}\\[0.12cm]
+    Selecione o provedor ($\uparrow/\downarrow$ + Enter):\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      > [1] Claude Code \hfill [CONECTADO]\\
+      \ \ Chave: sk-ant-****** [OK]\\
+      \ \ [2] OpenAI Codex \hfill [CONECTADO]\\
+      \ \ [3] Antigravity \hfill [CONECTADO]\\
+      \ \ [4] Modo Demo \hfill [DISPONÍVEL]
+    }}\\[0.12cm]
+    [Enter] Validar \quad [Esc] Voltar
+  }}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \textbf{\small Protótipo 2 -- Políticas (/policy) [EU2]}\\[0.1cm]
+  \fbox{\parbox{0.95\linewidth}{
+    \ttfamily\scriptsize
+    \textbf{[GUARDIÃO DE POLÍTICAS \& LIMITES]}\\[0.12cm]
+    Teto/Prompt: \fbox{\$0.85} \quad Timeout: \fbox{45s}\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      1. src/** \dotfill [PERMITIDO]\\
+      2. tests/** \dotfill [PERMITIDO]\\
+      3. config/** \dotfill [BLOQUEADO]\\
+      4. .env* \dotfill [BLOQUEADO]
+    }}\\[0.12cm]
+    [Enter] Alternar \quad [S] Salvar
+  }}
+\end{minipage}
+
+\vspace{0.35cm}
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+  \textbf{\small Protótipo 3 -- Terminal Shell [EU3]}\\[0.1cm]
+  \fbox{\parbox{0.95\linewidth}{
+    \ttfamily\scriptsize
+    \textbf{[AGENT MESH v0.5.0]} \hfill Guardrail: [ON]\\
+    Workspace: \textasciitilde/Code/agent-orchestrator\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      Sugestões (Tab):\\
+      src/App.jsx \quad src/main.jsx\\
+      src/middlewares/auth.ts
+    }}\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      > Refatore @src/middlewares/auth.ts\_
+    }}
+  }}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \textbf{\small Protótipo 4 -- Memória \& KPI (/memory) [EU4]}\\[0.1cm]
+  \fbox{\parbox{0.95\linewidth}{
+    \ttfamily\scriptsize
+    \textbf{[HUB DE MEMÓRIA \& KPI DE REUSO]}\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      CLAUDE.md \dotfill [SYNC OK]\\
+      memory\_summary.md \dotfill [SYNC OK]\\
+      .gemini/brain/ \dotfill [SYNC OK]
+    }}\\[0.1cm]
+    \fbox{\parbox{0.93\linewidth}{
+      Fatos: 12 \textbar\ Reuso: 78\%\\
+      Economia: 48.2k tokens (\textasciitilde4.1h)
+    }}
+  }}
+\end{minipage}
+
+% =================================================================
+% 7. DEFINIÇÃO DE REQUISITOS DE USUÁRIO (CASOS DE USO)
+% =================================================================
+\newpage
+\section{Definição de Requisitos de Usuário}
+
+\subsection{Diagrama de Casos de Uso Completo}
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  scale=0.88, transform shape,
+  usecase/.style={ellipse, draw=black, thick, fill=white, align=center, font=\scriptsize, minimum width=3.9cm, minimum height=1.15cm, inner sep=3pt},
+  subuc/.style={ellipse, draw=black, thick, fill=white, align=center, font=\scriptsize, minimum width=3.1cm, minimum height=1.1cm, inner sep=3pt},
+  actorbox/.style={rectangle, draw=black, thick, fill=white, align=center, font=\scriptsize, minimum width=3.2cm, minimum height=1.25cm, inner sep=4pt},
+  actorlabel/.style={font=\scriptsize, align=center},
+  inc/.style={-{Stealth[length=2.2mm]}, dashed, draw=black, thick}
+]
+
+  % Fronteira do Sistema
+  \draw[thick, draw=black, fill=white] (-3.9, -5.2) rectangle (5.1, 5.2);
+  \node[font=\small\bfseries] at (0.6, 4.75) {Agent Mesh -- Orquestrador Local Multi-Agente};
+
+  % Coluna Esquerda (Casos de Uso Principais -- sem cruzamentos)
+  \node[usecase] (uc2) at (-1.4, 3.6) {\textbf{UC02: Conectar e Autenticar}\\ \textbf{Agentes de IA}};
+  \node[usecase] (uc1) at (-1.4, 1.7) {\textbf{UC01: Reutilizar e Sincronizar}\\ \textbf{Memória Compartilhada}};
+  \node[usecase] (uc3) at (-1.4, -0.3) {UC03: Consultar KPIs\\de Reuso e Custo};
+  \node[usecase] (uc4) at (-1.4, -2.2) {UC04: Configurar Políticas\\e Interceptar Execução};
+  \node[usecase] (uc5) at (-1.4, -4.1) {UC05: Navegar Workspace\\e Despachar Prompt (@)};
+
+  % Coluna Direita (Caso de Uso Incluído)
+  \node[subuc] (uc6) at (3.1, -3.15) {UC06: Validar Escopo\\e Teto Orçamentário};
+
+  % Ator Primário (Esquerda)
+  \begin{scope}[shift={(-5.8, -0.2)}]
+    \draw[thick, black] (0, 0.7) circle (0.28);
+    \draw[thick, black] (0, 0.42) -- (0, -0.35);
+    \draw[thick, black] (-0.42, 0.15) -- (0.42, 0.15);
+    \draw[thick, black] (0, -0.35) -- (-0.35, -0.95);
+    \draw[thick, black] (0, -0.35) -- (0.35, -0.95);
+    \node[actorlabel] at (0, -1.35) {Desenvolvedor\\Individual};
+    \coordinate (dev) at (0.45, 0.05);
+  \end{scope}
+
+  % Ator Secundário 1 (Direita Superior)
+  \node[actorbox] (agents) at (7.3, 2.65) {$\ll$sistema$\gg$\\Agentes de IA\\(Claude / Codex / Gemini)};
+
+  % Ator Secundário 2 (Direita Inferior)
+  \node[actorbox] (fs) at (7.3, -3.15) {$\ll$recurso$\gg$\\Sistema de\\Arquivos Local};
+
+  % Associações Ator Primário -> Casos de Uso
+  \draw[black] (dev) -- (uc2.west);
+  \draw[black] (dev) -- (uc1.west);
+  \draw[black] (dev) -- (uc3.west);
+  \draw[black] (dev) -- (uc4.west);
+  \draw[black] (dev) -- (uc5.west);
+
+  % Relacionamentos <<include>> (limpos, sem sobreposição)
+  \draw[inc] (uc1.south) -- node[right, font=\tiny\itshape, xshift=2pt] {$\ll$include$\gg$} (uc3.north);
+  \draw[inc] (uc4.east) -- node[above, font=\tiny\itshape, sloped] {$\ll$include$\gg$} (uc6.north west);
+  \draw[inc] (uc5.east) -- node[below, font=\tiny\itshape, sloped] {$\ll$include$\gg$} (uc6.south west);
+
+  % Associações Casos de Uso -> Atores Secundários (zero cruzamentos)
+  \draw[black] (uc2.east) -- (agents.west);
+  \draw[black] (uc1.east) -- (agents.west);
+  \draw[black] (uc1.east) -- (fs.north west);
+  \draw[black] (uc6.east) -- (fs.west);
+  \draw[black] (uc5.south east) -- (3.1, -4.65) -- (fs.south west);
+
+\end{tikzpicture}
+\end{figure}
+
+% -----------------------------------------------------------------
+% ESPECIFICAÇÃO UC01 (NO FORMATO EXATO DO MODELO DE ESPECIFICAÇÃO)
+% -----------------------------------------------------------------
+\subsection{Especificação de Caso de Uso 01 (Função Principal -- KPI de Reuso de Memória)}
+
+\textbf{Descrição do caso de Uso: Reutilizar e Sincronizar Memória Compartilhada}
+
+\begin{longtable}{|L{3.6cm}|L{11.4cm}|}
+\hline
+\textbf{\textit{Nome do caso de uso}} & Reutilizar e Sincronizar Memória Compartilhada \\
+\hline
+\textbf{\textit{Sumário}} & Desenvolvedor usa o sistema para registrar, sincronizar e reutilizar fatos e convenções do projeto entre múltiplos agentes de IA, contabilizando o KPI de economia de tokens e tempo. \\
+\hline
+\textbf{\textit{Ator primário}} & Desenvolvedor Individual \\
+\hline
+\textbf{\textit{Precondições}} & O workspace do projeto está selecionado no sistema e pelo menos dois agentes de IA estão configurados (via API ou modo simulado). \\
+\hline
+\textbf{\textit{Fluxo Principal}} &
+1. O desenvolvedor conclui uma tarefa com um agente que identifica uma convenção do projeto, ou aciona o comando \texttt{/memory} para registrar ou consultar fatos.\newline\newline
+2. O sistema extrai o fato estruturado (agente de origem, descrição e estimativa de tokens) e verifica se não há duplicidade ou conflito no Hub Central (conforme RN01).\newline\newline
+3. O sistema armazena o fato validado no Hub de Memória Compartilhada do workspace ativo.\newline\newline
+4. O sistema compila a memória consolidada e sincroniza automaticamente os arquivos nativos de cada agente conectado (\texttt{CLAUDE.md}, \texttt{memory\_summary.md} e \texttt{.gemini/antigravity/brain/}), conforme RN02.\newline\newline
+5. Ao iniciar uma nova requisição em outro agente do cluster, o sistema injeta automaticamente os fatos compartilhados no contexto de entrada (conforme RN03), dispensando reexplicação manual.\newline\newline
+6. O sistema contabiliza o reaproveitamento do contexto e atualiza o KPI de Reutilização de Memória: tokens economizados, horas poupadas e percentual de redução de reexplicações (conforme RN04).\newline\newline
+7. O sistema informa o status \texttt{[SINCRONIZADO]} para cada agente, atualiza o painel \texttt{/kpi} e o caso de uso termina. \\
+\hline
+\textbf{\textit{Fluxo Alternativo}} &
+(2) Violação de RN01 (Fato duplicado ou conflitante)\newline\newline
+a. Se uma convenção equivalente já estiver registrada no Hub de Memória (conforme RN01), o sistema informa o conflito e pergunta se o desenvolvedor deseja sobrescrever o registro existente ou manter o atual.\newline\newline
+b. Se o desenvolvedor optar por sobrescrever, o sistema atualiza o registro e retorna ao passo 4.\newline\newline
+c. Se o desenvolvedor mantiver o atual, o sistema encerra sem alterar os arquivos nativos.\newline\newline
+(4) Arquivo nativo inexistente no disco (RN02)\newline\newline
+a. Se o arquivo nativo de algum agente ainda não existir no caminho esperado, o sistema cria o diretório e o arquivo automaticamente e prossegue a partir do passo 4.\newline\newline
+(5) Agente destino inativo no cluster (RN03)\newline\newline
+a. Se o agente destino estiver marcado como inativo, o sistema mantém o arquivo em disco atualizado, mas não injeta contexto nem contabiliza reuso até sua reativação. \\
+\hline
+\textbf{\textit{Pós-condições}} & O fato de memória foi registrado no Hub Central, sincronizado nos arquivos nativos dos agentes no disco local, reutilizado em novas execuções e refletido nos indicadores do painel \texttt{/kpi}. \\
+\hline
+\textbf{\textit{Regras de negócio}} &
+RN01: Deduplicação semântica -- não permitir fatos duplicados ou contraditórios sem confirmação do usuário.\newline\newline
+RN02: Sincronização local -- toda compilação de memória deve ocorrer exclusivamente em arquivos no disco local, sem envio para nuvem externa.\newline\newline
+RN03: Disponibilidade multi-agente -- fatos registrados por um agente ativo ficam automaticamente disponíveis para todos os demais agentes do workspace.\newline\newline
+RN04: Contabilização do KPI de Reutilização -- cada injeção de fato compartilhado deve somar os tokens economizados e recalcular a meta de redução $\ge$ 70\% de reexplicações manuais. \\
+\hline
+\end{longtable}
+
+% -----------------------------------------------------------------
+% ESPECIFICAÇÃO UC02 (NO FORMATO EXATO DO MODELO DE ESPECIFICAÇÃO)
+% -----------------------------------------------------------------
+\subsection{Especificação de Caso de Uso 02}
+
+\textbf{Descrição do caso de Uso: Conectar e Autenticar Agentes de IA}
+
+\begin{longtable}{|L{3.6cm}|L{11.4cm}|}
+\hline
+\textbf{\textit{Nome do caso de uso}} & Conectar e Autenticar Agentes de IA \\
+\hline
+\textbf{\textit{Sumário}} & Desenvolvedor conecta e autentica seus agentes de IA (Claude Code, OpenAI Codex e Google Antigravity) no orquestrador informando uma chave de API, abrindo o link de autenticação do provedor (OAuth) ou ativando o modo simulado. \\
+\hline
+\textbf{\textit{Ator primário}} & Desenvolvedor Individual \\
+\hline
+\textbf{\textit{Precondições}} & O sistema Agent Mesh está instalado e em execução no terminal local do desenvolvedor. \\
+\hline
+\textbf{\textit{Fluxo Principal}} &
+1. O desenvolvedor inicia o assistente de primeiro acesso ou executa o comando de autenticação (\texttt{/auth} ou \texttt{/agents}) no terminal.\newline\newline
+2. O sistema exibe a lista de provedores suportados (\textit{Claude Code}, \textit{OpenAI Codex} e \textit{Google Antigravity}) com o status atual de conexão de cada um.\newline\newline
+3. O desenvolvedor seleciona o agente desejado com as setas do teclado e escolhe o método de autenticação: informar uma \textbf{API Key} diretamente ou abrir o \textbf{link de autenticação} do provedor no navegador.\newline\newline
+4. O sistema valida o formato da credencial recebida (ou o token retornado pelo link de autenticação) junto ao provedor correspondente (conforme RN05).\newline\newline
+5. Estando válida, o sistema armazena a credencial de forma segura e exclusivamente local no arquivo de configuração do usuário (conforme RN06), mascarando a chave na tela.\newline\newline
+6. O sistema atualiza o status do agente para \texttt{[CONECTADO]}, habilita o agente para receber tarefas e memória compartilhada e encerra o caso de uso. \\
+\hline
+\textbf{\textit{Fluxo Alternativo}} &
+(3) Ativação do Modo Demo / Simulado (RN07)\newline\newline
+a. Caso o desenvolvedor não possua chave de API no momento, ele seleciona a opção \texttt{Modo Demo (Simulado)}.\newline\newline
+b. O sistema ativa a execução simulada sem consumo de créditos externos, exibe o status \texttt{[DEMO ATIVO]} e encerra o caso de uso.\newline\newline
+(4) Violação de RN05 (API Key inválida ou autenticação cancelada)\newline\newline
+a. Se a chave informada possuir formato incorreto, estiver expirada ou o login via link for cancelado, o sistema rejeita a conexão sem gravar a credencial.\newline\newline
+b. O sistema exibe mensagem clara de erro, mantém o agente como \texttt{[DESCONECTADO]} e retorna ao passo 3 para nova tentativa. \\
+\hline
+\textbf{\textit{Pós-condições}} & O agente selecionado encontra-se autenticado e disponível no cluster local (ou operando em Modo Demo), com credenciais protegidas localmente. \\
+\hline
+\textbf{\textit{Regras de negócio}} &
+RN05: Validação obrigatória de credencial -- toda API Key ou token OAuth deve ser validado quanto ao formato e acesso antes de marcar o agente como conectado.\newline\newline
+RN06: Custódia estritamente local -- chaves de API nunca podem ser exibidas em texto claro após o cadastro nem enviadas a servidores de terceiros fora do provedor oficial.\newline\newline
+RN07: Fallback de Modo Simulado -- o sistema deve permitir operação completa em modo demonstração sem exigir credenciais pagas. \\
+\hline
+\end{longtable}
+
+% =================================================================
+% 8. DIAGRAMA DE CLASSES
+% =================================================================
+\newpage
+\section{Diagrama de Classes}
+
+A estrutura de classes de domínio abaixo define os objetos centrais do sistema, seus atributos, métodos e relacionamentos:
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  scale=0.72, transform shape,
+  umlclass/.style={
+    rectangle, draw=black, thick, fill=white,
+    align=left, font=\scriptsize, inner sep=0pt, minimum width=4.3cm
+  },
+  assoc/.style={draw=black, thick},
+  comp/.style={-{Diamond[fill=black, length=2.6mm]}, draw=black, thick},
+  mult/.style={font=\tiny}
+]
+
+  % Linha Superior
+  \node[umlclass] (dev) at (-6.2, 4.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{Desenvolvedor}} \\ \hline
+      \texttt{- nome: String} \\
+      \texttt{- workspaceAtivo: String} \\
+      \texttt{- temaVisual: String} \\ \hline
+      \texttt{+ autenticarAgente()} \\
+      \texttt{+ enviarPrompt(texto)} \\
+      \texttt{+ consultarKPIs()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (orch) at (0.0, 4.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{OrquestradorHarness}} \\ \hline
+      \texttt{- versao: String} \\
+      \texttt{- modoSimulado: Boolean} \\
+      \texttt{- cadeiaCooperativa: Boolean} \\ \hline
+      \texttt{+ despacharPrompt(prompt)} \\
+      \texttt{+ executarPipeline()} \\
+      \texttt{+ compilarContexto()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (agent) at (6.2, 4.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{AgenteIA}} \\ \hline
+      \texttt{- id: String} \\
+      \texttt{- nome: String} \\
+      \texttt{- modelo: String} \\
+      \texttt{- status: Enum} \\
+      \texttt{- custoAcumulado: Float} \\ \hline
+      \texttt{+ validarCredencial()} \\
+      \texttt{+ executarTarefa(ctx)}
+    \end{tabular}
+  };
+
+  % Linha do Meio
+  \node[umlclass] (memhub) at (-6.2, -0.8) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{HubMemoria}} \\ \hline
+      \texttt{- totalFatos: Integer} \\
+      \texttt{- arquivosAlvo: List} \\
+      \texttt{- ultimaSync: DateTime} \\ \hline
+      \texttt{+ registrarFato(fato)} \\
+      \texttt{+ sincronizarNativos()} \\
+      \texttt{+ injetarContexto(ag)}
+    \end{tabular}
+  };
+
+  \node[umlclass] (kpi) at (0.0, -0.8) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{RegistroKPI}} \\ \hline
+      \texttt{- tokensEconomizados: Int} \\
+      \texttt{- horasEconomizadas: Float} \\
+      \texttt{- taxaReusoMemoria: Float} \\
+      \texttt{- custoSessao: Float} \\
+      \texttt{- acoesBloqueadas: Int} \\ \hline
+      \texttt{+ registrarReuso(tokens)} \\
+      \texttt{+ registrarBloqueio()} \\
+      \texttt{+ gerarPainelKPI()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (policy) at (6.2, -0.8) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{PoliticaSeguranca}} \\ \hline
+      \texttt{- tetoCustoPorReq: Float} \\
+      \texttt{- timeoutSegundos: Int} \\ \hline
+      \texttt{+ interceptarAcao(alvo)} \\
+      \texttt{+ validarCaminho(path)} \\
+      \texttt{+ validarOrcamento(val)}
+    \end{tabular}
+  };
+
+  % Linha Inferior
+  \node[umlclass] (fato) at (-6.2, -5.6) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{FatoMemoria}} \\ \hline
+      \texttt{- id: String} \\
+      \texttt{- agenteOrigem: String} \\
+      \texttt{- conteudo: String} \\
+      \texttt{- tokensEstimados: Int} \\
+      \texttt{- qtdReutilizacoes: Int} \\ \hline
+      \texttt{+ incrementarReuso()} \\
+      \texttt{+ exportarMarkdown()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (regra) at (6.2, -5.6) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{RegraEscopo}} \\ \hline
+      \texttt{- padraoGlob: String} \\
+      \texttt{- status: Enum} \\
+      \texttt{- descricao: String} \\ \hline
+      \texttt{+ alternarStatus()} \\
+      \texttt{+ corresponde(path)}
+    \end{tabular}
+  };
+
+  % Relacionamentos
+  \draw[assoc] (dev.east) -- node[above, mult] {1 \quad opera \quad 1} (orch.west);
+  \draw[assoc] (orch.east) -- node[above, mult] {1 \quad orquestra \quad 1..*} (agent.west);
+
+  \draw[assoc] (orch.south west) -- node[above left, mult] {1..1} (memhub.north east);
+  \draw[assoc] (orch.south) -- node[right, mult] {atualiza 1} (kpi.north);
+  \draw[assoc] (orch.south east) -- node[above right, mult] {1..1} (policy.north west);
+
+  \draw[assoc] (memhub.east) -- node[above, mult] {alimenta KPI} (kpi.west);
+  \draw[assoc] (policy.west) -- node[above, mult] {registra bloqueio} (kpi.east);
+
+  \draw[comp] (fato.north) -- node[right, mult] {0..* \; contém \; 1} (memhub.south);
+  \draw[comp] (regra.north) -- node[right, mult] {1..* \; compõe \; 1} (policy.south);
+
+\end{tikzpicture}
+\end{figure}
+
+% =================================================================
+% 9. VALIDAÇÃO DE REQUISITOS
+% =================================================================
+\section{Validação de Requisitos}
+
+Os dois casos de uso de maior prioridade na Matriz GUT (\textbf{UC01 -- Reutilizar e Sincronizar Memória Compartilhada com KPI} e \textbf{UC02 -- Conectar e Autenticar Agentes de IA}) foram implementados no protótipo executável do projeto.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{4.2cm}|X|}
+\hline
+\rowcolor{headerBlue}
+\textbf{Artefato de Validação} & \textbf{Link / Forma de Acesso} \\
+\hline
+\textbf{Link para o GitHub} & \url{https://github.com/SEU-USUARIO/agent-orchestrator} \newline \textit{(Substituir pelo link público do repositório antes do envio no SIGAA.)} \\
+\hline
+\textbf{Link para o Protótipo Executável} &
+\textbf{CLI Interativa (Node.js):} executar \texttt{npm start} na raiz do repositório (\texttt{bin/cli.js}).\newline
+\textbf{Interface Web (React/Vite):} executar \texttt{npm run dev} ou abrir diretamente \texttt{preview.html}. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Roteiro de Verificação dos 2 Casos de Uso no Protótipo}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.25em]
+  \item \textbf{UC01 (Memória Compartilhada e KPI de Reutilização):} Executar \texttt{/memory} no CLI para visualizar os fatos compartilhados e o status \texttt{[SINCRONIZADO]} entre os arquivos nativos (\texttt{CLAUDE.md}, \texttt{memory\_summary.md}, \texttt{.gemini/}); em seguida, executar \texttt{/kpi} para verificar o indicador de tokens e tempo economizados. Na interface Web, cadastrar novos fatos na tela \textit{Memória Compartilhada}.
+  \item \textbf{UC02 (Conectar e Autenticar Agentes de IA):} No fluxo de inicialização do CLI (\texttt{npm start}) ou menu de agentes, selecionar o provedor desejado (Claude Code, Codex ou Antigravity), informar a \textbf{API Key} (ou acionar o link de autenticação do provedor / \textbf{Modo Demo}) e verificar o status \texttt{[CONECTADO]} com credencial mascarada localmente.
+\end{itemize}
+
+\end{document}

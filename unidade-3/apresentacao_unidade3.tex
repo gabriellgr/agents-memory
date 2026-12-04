@@ -1,0 +1,438 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
+% -- TEMA E PALETA VISUAL ------------------------------------------
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\definecolor{primaryBlue}{RGB}{24, 43, 73}
+\definecolor{accentCyan}{RGB}{0, 168, 204}
+\definecolor{darkSlate}{RGB}{18, 24, 38}
+\definecolor{terminalCard}{RGB}{10, 15, 26}
+\definecolor{textMuted}{RGB}{160, 170, 185}
+\definecolor{kpiGreen}{RGB}{16, 185, 129}
+\definecolor{kpiOrange}{RGB}{245, 158, 11}
+\definecolor{kpiRed}{RGB}{239, 68, 68}
+
+\setbeamercolor{palette primary}{bg=primaryBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=darkSlate, fg=white}
+\setbeamercolor{palette tertiary}{bg=accentCyan, fg=white}
+\setbeamercolor{titlelike}{parent=palette primary, fg=white}
+\setbeamercolor{frametitle}{bg=primaryBlue, fg=white}
+
+% -- DADOS DO PROJETO ----------------------------------------------
+\title[\textbar\ UFRN 2026.2]{\textbf{Uma Memória, Vários Agentes}}
+\subtitle{Projeto -- III Unidade: Priorização, Modelagem UML e Protótipo Executável}
+\author[Gabriell Gregório]{Discente: \textbf{Gabriell Gregório}}
+\institute[UFRN]{Universidade Federal do Rio Grande do Norte -- UFRN \\ Departamento de Engenharia de Comunicações (DCO) \\ Disciplina: Engenharia de Software -- Prof. Dr. Hertz Wilton de Castro Lins}
+\date{Unidade III -- 04 de dezembro de 2026}
+
+\begin{document}
+
+% -----------------------------------------------------------------
+% SLIDE 1: CAPA
+% -----------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 2: ESCOPO DA III UNIDADE & KPI CENTRAL
+% -----------------------------------------------------------------
+\begin{frame}{Escopo da III Unidade \& KPI Principal}
+\small
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=primaryBlue, fg=white}
+    \setbeamercolor{block body}{bg=primaryBlue!6, fg=black}
+    \begin{block}{\textbf{O que apresentamos hoje}}
+      \begin{itemize}\setlength\itemsep{0.55em}
+        \item \textbf{Matriz GUT:} priorização do backlog.
+        \item \textbf{Casos de Uso:} diagrama e regras de negócio.
+        \item \textbf{Diagrama de Classes:} modelo de domínio.
+        \item \textbf{Protótipo Executável:} 2 casos de uso ao vivo.
+      \end{itemize}
+    \end{block}
+  \end{column}
+
+  \begin{column}{0.48\textwidth}
+    \setbeamercolor{block title}{bg=accentCyan!90!black, fg=white}
+    \setbeamercolor{block body}{bg=accentCyan!8, fg=black}
+    \begin{block}{\textbf{Foco do Projeto (KPI Central)}}
+      \begin{itemize}\setlength\itemsep{0.55em}
+        \item \textbf{Reutilização de Memória:} fim do \textit{Ctrl+C / Ctrl+V} entre Claude, Codex e Antigravity.
+        \item \textbf{Meta Mensurável:} $\ge$ \textbf{70\%} menos reexplicações manuais.
+        \item \textbf{Telemetria (\texttt{/kpi}):} tokens e horas economizados em tempo real.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 3: MATRIZ DE PRIORIZAÇÃO DE REQUISITOS (GUT)
+% -----------------------------------------------------------------
+\begin{frame}{Matriz de Priorização de Requisitos (GUT)}
+\footnotesize
+\textbf{Fórmula:} $\text{Prioridade} = \text{Gravidade (G)} \times \text{Urgência (U)} \times \text{Tendência (T)}$ \quad (escala 1 a 5)
+
+\vspace{0.25cm}
+\begin{table}[]
+\centering
+\begin{tabular}{cp{7.2cm}ccccr}
+\toprule
+\textbf{ID} & \textbf{Requisito Funcional} & \textbf{G} & \textbf{U} & \textbf{T} & \textbf{G$\times$U$\times$T} & \textbf{Ordem} \\
+\midrule
+\textbf{\textcolor{primaryBlue}{RF01}} & \textbf{Reutilizar memória multi-agente + KPI de economia (EU4)} & \textbf{5} & \textbf{5} & \textbf{5} & \textbf{\textcolor{kpiGreen}{125}} & \textbf{1\textordmasculine} \\
+\midrule
+\textbf{\textcolor{primaryBlue}{RF02}} & \textbf{Autenticar agentes via API Key, link OAuth ou Demo (EU1)} & \textbf{5} & \textbf{5} & \textbf{4} & \textbf{\textcolor{accentCyan}{100}} & \textbf{2\textordmasculine} \\
+\midrule
+RF03 & Bloquear escrita fora de escopo (\texttt{config/**}, \texttt{.env*}) (EU2) & 5 & 4 & 4 & 80 & 3\textordmasculine \\
+\midrule
+RF04 & Exibir painel de KPIs da sessão (\texttt{/kpi}) (EU4) & 4 & 4 & 4 & 64 & 4\textordmasculine \\
+\midrule
+RF05 & Navegar pastas (\texttt{\textasciitilde}) e autocompletar arquivos (\texttt{@}) (EU3) & 3 & 3 & 3 & 27 & 5\textordmasculine \\
+\midrule
+RF06 & Exibir diff Git atômico pós-execução (EU3) & 3 & 2 & 2 & 12 & 6\textordmasculine \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.2cm}
+\centering
+\textbf{Priorizados para o Protótipo:} \textcolor{kpiGreen}{\textbf{RF01 (125 pts)}} e \textcolor{accentCyan}{\textbf{RF02 (100 pts)}}.
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 4: DIAGRAMA DE CASOS DE USO COMPLETO
+% -----------------------------------------------------------------
+\begin{frame}{Diagrama de Casos de Uso Completo}
+\centering
+\begin{tikzpicture}[
+  scale=0.64, transform shape,
+  usecase/.style={ellipse, draw=primaryBlue, thick, fill=white, align=center, font=\scriptsize, minimum width=4.0cm, minimum height=1.1cm, inner sep=2pt},
+  mainuc/.style={ellipse, draw=accentCyan!90!black, very thick, fill=accentCyan!10, align=center, font=\scriptsize\bfseries, minimum width=4.1cm, minimum height=1.15cm, inner sep=2pt},
+  subuc/.style={ellipse, draw=primaryBlue, thick, fill=white, align=center, font=\scriptsize, minimum width=3.2cm, minimum height=1.05cm, inner sep=2pt},
+  actorbox/.style={rectangle, draw=primaryBlue, thick, fill=primaryBlue!5, align=center, font=\scriptsize, minimum width=3.4cm, minimum height=1.25cm, inner sep=4pt},
+  actorlabel/.style={font=\scriptsize\bfseries, align=center},
+  inc/.style={-{Stealth[length=2.2mm]}, dashed, draw=black!70, thick}
+]
+
+  % Fronteira do Sistema
+  \draw[rounded corners=5pt, thick, draw=primaryBlue, fill=white] (-4.0, -5.2) rectangle (5.2, 5.2);
+  \node[font=\small\bfseries\color{primaryBlue}] at (0.6, 4.75) {Agent Mesh -- Orquestrador Local Multi-Agente};
+
+  % Coluna Esquerda
+  \node[mainuc] (uc2) at (-1.4, 3.6) {UC02: Conectar e Autenticar\\Agentes de IA};
+  \node[mainuc] (uc1) at (-1.4, 1.7) {UC01: Reutilizar e Sincronizar\\Memória Compartilhada};
+  \node[usecase] (uc3) at (-1.4, -0.3) {UC03: Consultar KPIs\\de Reuso e Custo};
+  \node[usecase] (uc4) at (-1.4, -2.2) {UC04: Configurar Políticas\\e Interceptar Execução};
+  \node[usecase] (uc5) at (-1.4, -4.1) {UC05: Navegar Workspace\\e Despachar Prompt (@)};
+
+  % Coluna Direita
+  \node[subuc] (uc6) at (3.2, -3.15) {UC06: Validar Escopo\\e Teto Orçamentário};
+
+  % Ator Primário (Esquerda)
+  \begin{scope}[shift={(-6.0, -0.2)}]
+    \draw[thick, primaryBlue] (0, 0.7) circle (0.28);
+    \draw[thick, primaryBlue] (0, 0.42) -- (0, -0.35);
+    \draw[thick, primaryBlue] (-0.42, 0.15) -- (0.42, 0.15);
+    \draw[thick, primaryBlue] (0, -0.35) -- (-0.35, -0.95);
+    \draw[thick, primaryBlue] (0, -0.35) -- (0.35, -0.95);
+    \node[actorlabel] at (0, -1.35) {Desenvolvedor\\Individual};
+    \coordinate (dev) at (0.45, 0.05);
+  \end{scope}
+
+  % Atores Secundários (Direita)
+  \node[actorbox] (agents) at (7.6, 2.65) {$\ll$sistema$\gg$\\Agentes de IA\\(Claude / Codex / Gemini)};
+  \node[actorbox] (fs) at (7.6, -3.15) {$\ll$recurso$\gg$\\Sistema de\\Arquivos Local};
+
+  % Associações
+  \draw[thick, primaryBlue] (dev) -- (uc2.west);
+  \draw[thick, primaryBlue] (dev) -- (uc1.west);
+  \draw[thick, primaryBlue] (dev) -- (uc3.west);
+  \draw[thick, primaryBlue] (dev) -- (uc4.west);
+  \draw[thick, primaryBlue] (dev) -- (uc5.west);
+
+  \draw[inc] (uc1.south) -- node[right, font=\tiny\itshape, xshift=2pt] {$\ll$include$\gg$} (uc3.north);
+  \draw[inc] (uc4.east) -- node[above, font=\tiny\itshape, sloped] {$\ll$include$\gg$} (uc6.north west);
+  \draw[inc] (uc5.east) -- node[below, font=\tiny\itshape, sloped] {$\ll$include$\gg$} (uc6.south west);
+
+  \draw[thick, accentCyan!80!black] (uc2.east) -- (agents.west);
+  \draw[thick, accentCyan!80!black] (uc1.east) -- (agents.west);
+  \draw[thick, accentCyan!80!black] (uc1.east) -- (fs.north west);
+  \draw[thick, accentCyan!80!black] (uc6.east) -- (fs.west);
+  \draw[thick, accentCyan!80!black] (uc5.south east) -- (3.2, -4.65) -- (fs.south west);
+
+\end{tikzpicture}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 5: ESPECIFICAÇÃO UC01 (MEMÓRIA COMPARTILHADA + KPI)
+% -----------------------------------------------------------------
+\begin{frame}{UC01 (Principal): Reutilizar Memória e KPI}
+\footnotesize
+\textbf{Ator:} Desenvolvedor Individual \quad \textbar\ \quad \textbf{Objetivo:} Sincronizar convenções e medir economia de contexto.
+
+\vspace{0.2cm}
+\begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \setbeamercolor{block title}{bg=primaryBlue, fg=white}
+    \setbeamercolor{block body}{bg=primaryBlue!5, fg=black}
+    \begin{block}{\textbf{Fluxo Principal}}
+      \begin{enumerate}\setlength\itemsep{0.45em}
+        \item Agente registra fato ou usuário executa \texttt{/memory}.
+        \item Hub valida duplicidade (\textbf{RN01}) e salva no repositório central.
+        \item Sincroniza \texttt{CLAUDE.md}, \texttt{memory\_summary.md} e \texttt{.gemini/} (\textbf{RN02}).
+        \item Novo agente reutiliza o contexto (\textbf{RN03}) e atualiza o \textbf{KPI} em \texttt{/kpi} (\textbf{RN04}).
+      \end{enumerate}
+    \end{block}
+  \end{column}
+
+  \begin{column}{0.45\textwidth}
+    \setbeamercolor{block title}{bg=kpiOrange!90!black, fg=white}
+    \setbeamercolor{block body}{bg=kpiOrange!6, fg=black}
+    \begin{block}{\textbf{Fluxos Alternativos}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Fato duplicado:} pede confirmação antes de sobrescrever.
+        \item \textbf{Arquivo ausente:} cria automaticamente no disco.
+      \end{itemize}
+    \end{block}
+
+    \vspace{0.15cm}
+    \setbeamercolor{block title}{bg=kpiGreen!85!black, fg=white}
+    \setbeamercolor{block body}{bg=kpiGreen!6, fg=black}
+    \begin{block}{\textbf{Regras de Negócio}}
+      \begin{itemize}\setlength\itemsep{0.22em}
+        \item \textbf{RN01:} Sem fatos duplicados ou conflitantes.
+        \item \textbf{RN02:} Sincronização 100\% local no disco.
+        \item \textbf{RN03:} Disponível para todos os agentes.
+        \item \textbf{RN04:} Meta KPI $\ge$ 70\% menos retrabalho.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 6: ESPECIFICAÇÃO UC02 (AUTENTICAR AGENTES)
+% -----------------------------------------------------------------
+\begin{frame}{UC02: Conectar e Autenticar Agentes de IA}
+\footnotesize
+\textbf{Ator:} Desenvolvedor Individual \quad \textbar\ \quad \textbf{Objetivo:} Habilitar agentes via API Key, link OAuth ou Modo Demo.
+
+\vspace{0.2cm}
+\begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \setbeamercolor{block title}{bg=primaryBlue, fg=white}
+    \setbeamercolor{block body}{bg=primaryBlue!5, fg=black}
+    \begin{block}{\textbf{Fluxo Principal}}
+      \begin{enumerate}\setlength\itemsep{0.45em}
+        \item Usuário abre o fluxo inicial ou executa \texttt{/auth}.
+        \item Seleciona o provedor (Claude, Codex ou Antigravity).
+        \item Informa a \textbf{API Key} ou abre o \textbf{link OAuth} no navegador.
+        \item Sistema valida (\textbf{RN05}), salva mascarada no disco (\textbf{RN06}) e marca como \texttt{[CONECTADO]}.
+      \end{enumerate}
+    \end{block}
+  \end{column}
+
+  \begin{column}{0.45\textwidth}
+    \setbeamercolor{block title}{bg=kpiOrange!90!black, fg=white}
+    \setbeamercolor{block body}{bg=kpiOrange!6, fg=black}
+    \begin{block}{\textbf{Fluxos Alternativos}}
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item \textbf{Modo Demo:} opera sem chave paga (\textbf{RN07}).
+        \item \textbf{Chave inválida:} rejeita, exibe erro e não grava.
+      \end{itemize}
+    \end{block}
+
+    \vspace{0.15cm}
+    \setbeamercolor{block title}{bg=accentCyan!90!black, fg=white}
+    \setbeamercolor{block body}{bg=accentCyan!6, fg=black}
+    \begin{block}{\textbf{Regras de Negócio}}
+      \begin{itemize}\setlength\itemsep{0.25em}
+        \item \textbf{RN05:} Validação obrigatória da credencial.
+        \item \textbf{RN06:} Custódia local (chave sempre mascarada).
+        \item \textbf{RN07:} Fallback obrigatório para Modo Demo.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 7: DIAGRAMA DE CLASSES DE DOMÍNIO
+% -----------------------------------------------------------------
+\begin{frame}{Diagrama de Classes de Domínio}
+\centering
+\begin{tikzpicture}[
+  scale=0.55, transform shape,
+  umlclass/.style={
+    rectangle, draw=primaryBlue, thick, fill=white,
+    align=left, font=\scriptsize, inner sep=0pt, minimum width=4.3cm
+  },
+  assoc/.style={draw=primaryBlue, thick},
+  comp/.style={-{Diamond[fill=primaryBlue, length=2.6mm]}, draw=primaryBlue, thick},
+  mult/.style={font=\tiny\bfseries, color=black!75}
+]
+
+  % Linha Superior
+  \node[umlclass] (dev) at (-6.4, 4.3) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{primaryBlue}Desenvolvedor}} \\ \hline
+      \texttt{- nome: String} \\
+      \texttt{- workspaceAtivo: String} \\ \hline
+      \texttt{+ autenticarAgente()} \\
+      \texttt{+ enviarPrompt(texto)} \\
+      \texttt{+ consultarKPIs()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (orch) at (0.0, 4.3) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{primaryBlue}OrquestradorHarness}} \\ \hline
+      \texttt{- versao: String} \\
+      \texttt{- modoSimulado: Boolean} \\ \hline
+      \texttt{+ despacharPrompt(p)} \\
+      \texttt{+ executarPipeline()} \\
+      \texttt{+ compilarContexto()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (agent) at (6.4, 4.3) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{primaryBlue}AgenteIA}} \\ \hline
+      \texttt{- nome: String} \\
+      \texttt{- modelo: String} \\
+      \texttt{- status: Enum} \\ \hline
+      \texttt{+ validarCredencial()} \\
+      \texttt{+ executarTarefa(ctx)}
+    \end{tabular}
+  };
+
+  % Linha do Meio
+  \node[umlclass] (memhub) at (-6.4, -0.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{accentCyan!90!black}HubMemoria}} \\ \hline
+      \texttt{- totalFatos: Integer} \\
+      \texttt{- arquivosAlvo: List} \\ \hline
+      \texttt{+ registrarFato(fato)} \\
+      \texttt{+ sincronizarNativos()} \\
+      \texttt{+ injetarContexto(ag)}
+    \end{tabular}
+  };
+
+  \node[umlclass] (kpi) at (0.0, -0.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{accentCyan!90!black}RegistroKPI}} \\ \hline
+      \texttt{- tokensEconomizados: Int} \\
+      \texttt{- horasEconomizadas: Float} \\
+      \texttt{- taxaReusoMemoria: Float} \\ \hline
+      \texttt{+ registrarReuso(tokens)} \\
+      \texttt{+ gerarPainelKPI()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (policy) at (6.4, -0.5) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{primaryBlue}PoliticaSeguranca}} \\ \hline
+      \texttt{- tetoCustoPorReq: Float} \\
+      \texttt{- timeoutSegundos: Int} \\ \hline
+      \texttt{+ interceptarAcao(alvo)} \\
+      \texttt{+ validarCaminho(path)}
+    \end{tabular}
+  };
+
+  % Linha Inferior
+  \node[umlclass] (fato) at (-6.4, -4.9) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{accentCyan!90!black}FatoMemoria}} \\ \hline
+      \texttt{- agenteOrigem: String} \\
+      \texttt{- conteudo: String} \\
+      \texttt{- tokensEstimados: Int} \\ \hline
+      \texttt{+ incrementarReuso()} \\
+      \texttt{+ exportarMarkdown()}
+    \end{tabular}
+  };
+
+  \node[umlclass] (regra) at (6.4, -4.9) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\textbf{\color{primaryBlue}RegraEscopo}} \\ \hline
+      \texttt{- padraoGlob: String} \\
+      \texttt{- status: Enum} \\ \hline
+      \texttt{+ alternarStatus()} \\
+      \texttt{+ corresponde(path)}
+    \end{tabular}
+  };
+
+  % Relacionamentos
+  \draw[assoc] (dev.east) -- node[above, mult] {1 \; opera \; 1} (orch.west);
+  \draw[assoc] (orch.east) -- node[above, mult] {1 \; orquestra \; 1..*} (agent.west);
+
+  \draw[assoc] (orch.south west) -- node[above left, mult] {1..1} (memhub.north east);
+  \draw[assoc] (orch.south) -- node[right, mult] {atualiza 1} (kpi.north);
+  \draw[assoc] (orch.south east) -- node[above right, mult] {1..1} (policy.north west);
+
+  \draw[assoc] (memhub.east) -- node[above, mult] {alimenta KPI} (kpi.west);
+  \draw[assoc] (policy.west) -- node[above, mult] {registra bloqueio} (kpi.east);
+
+  \draw[comp] (fato.north) -- node[right, mult] {0..* \; contém \; 1} (memhub.south);
+  \draw[comp] (regra.north) -- node[right, mult] {1..* \; compõe \; 1} (policy.south);
+
+\end{tikzpicture}
+\end{frame}
+
+% -----------------------------------------------------------------
+% SLIDE 8: IMPLEMENTAÇÃO DOS 2 CASOS DE USO (DEMONSTRAÇÃO AO VIVO)
+% -----------------------------------------------------------------
+\begin{frame}{Protótipo Executável -- Demonstração ao Vivo}
+\scriptsize
+\begin{columns}[T]
+  \begin{column}{0.49\textwidth}
+    \begin{tcolorbox}[colback=darkSlate, colframe=kpiGreen!80!black, arc=2mm, boxrule=0.6mm, top=1.8mm, bottom=1.8mm, left=2.5mm, right=2.5mm]
+      \ttfamily\scriptsize\color{white}
+      \textbf{\textcolor{kpiGreen}{[UC01] MEMÓRIA + KPI}} \\
+      \textcolor{textMuted}{Comandos: /memory e /kpi}
+      \vspace{0.15cm}
+      \begin{tcolorbox}[colback=terminalCard, colframe=kpiGreen!50!black, arc=1mm, boxrule=0.3mm, top=1.2mm, bottom=1.2mm]
+        \ttfamily\tiny\color{white}
+        \textbullet{} \texttt{CLAUDE.md} \dotfill \textcolor{kpiGreen}{\textbf{[SYNC OK]}} \\
+        \textbullet{} \texttt{memory\_summary.md} \dotfill \textcolor{kpiGreen}{\textbf{[SYNC OK]}} \\
+        \textbullet{} \texttt{.gemini/brain/} \dotfill \textcolor{kpiGreen}{\textbf{[SYNC OK]}} \\[0.12cm]
+        \textbf{\textcolor{accentCyan}{KPI DE REUSO:}} \textcolor{kpiGreen}{\textbf{78\%}} menos reexplicações \\
+        \textbf{Economia:} 48.2k tokens (\textasciitilde4.1h)
+      \end{tcolorbox}
+    \end{tcolorbox}
+  \end{column}
+
+  \begin{column}{0.49\textwidth}
+    \begin{tcolorbox}[colback=darkSlate, colframe=accentCyan!80!black, arc=2mm, boxrule=0.6mm, top=1.8mm, bottom=1.8mm, left=2.5mm, right=2.5mm]
+      \ttfamily\scriptsize\color{white}
+      \textbf{\textcolor{accentCyan}{[UC02] AUTENTICAÇÃO}} \\
+      \textcolor{textMuted}{Fluxo: /auth (API Key ou Link OAuth)}
+      \vspace{0.15cm}
+      \begin{tcolorbox}[colback=terminalCard, colframe=accentCyan!50!black, arc=1mm, boxrule=0.3mm, top=1.2mm, bottom=1.2mm]
+        \ttfamily\tiny\color{white}
+        \textbf{\textcolor{accentCyan}{> [1] Claude Code}} \dotfill \textcolor{kpiGreen}{\textbf{[CONECTADO]}} \\
+        \ \ [2] OpenAI Codex \dotfill \textcolor{kpiGreen}{\textbf{[CONECTADO]}} \\
+        \ \ [3] Antigravity  \dotfill \textcolor{accentCyan}{\textbf{[Link OAuth]}} \\
+        \ \ [4] Modo Demo    \dotfill \textcolor{kpiOrange}{[Simulado]}
+      \end{tcolorbox}
+    \end{tcolorbox}
+  \end{column}
+\end{columns}
+
+\vspace{0.35cm}
+\centering
+\textbf{\normalsize Execução ao vivo:} \texttt{npm start} (CLI) \quad \textbar\ \quad \texttt{preview.html} (Web) \\[0.2cm]
+\textbf{\large Obrigado! Dúvidas?}
+\end{frame}
+
+\end{document}
