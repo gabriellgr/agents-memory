@@ -1,16 +1,869 @@
-<!doctype html>
-<html lang="pt-BR" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2310b981'><path d='M4 17l6-6-6-6m8 14h8'/></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Agent Orchestrator // CLI Terminal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  </head>
-  <body class="bg-[#0a0d12] text-[#e6edf3] font-mono selection:bg-[#10b981]/30 selection:text-[#34d399] antialiased overflow-hidden">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agent-mesh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1017;
+      --surface: #131822;
+      --border: #1e2533;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.65;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Minimal Top Bar */
+    .topbar {
+      height: 40px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; opacity: 0.75; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+
+    .topbar-title { margin-left: 6px; color: var(--text); font-weight: 500; }
+
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 9px;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-color: #334155;
+      background: var(--surface);
+    }
+
+    /* Clean Centered Stream */
+    .stream-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px 48px 24px;
+    }
+
+    .stream-wrap::-webkit-scrollbar { width: 6px; }
+    .stream-wrap::-webkit-scrollbar-thumb { background: #1e2533; border-radius: 3px; }
+
+    .stream {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .msg {
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-user {
+      color: var(--text);
+      padding-left: 10px;
+      border-left: 2px solid var(--accent);
+    }
+
+    .msg-sys {
+      color: #cbd5e1;
+    }
+
+    .c-accent { color: var(--accent); }
+    .c-green  { color: var(--green); }
+    .c-amber  { color: var(--amber); }
+    .c-red    { color: var(--red); }
+    .c-muted  { color: var(--muted); }
+    .bold     { font-weight: 600; color: #f8fafc; }
+
+    a.link {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    /* Clean Inline Menu */
+    .menu {
+      margin: 10px 0 18px 0;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .menu-title {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 8px 8px 8px;
+    }
+
+    .menu-row {
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .menu-row.active, .menu-row:hover {
+      background: #1b2232;
+    }
+
+    /* Clean KPI grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val   { font-size: 16px; font-weight: 600; margin-top: 2px; }
+
+    /* Clean Inline Prompt Right Below Messages */
+    .prompt-box {
+      margin-top: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s;
+    }
+
+    .prompt-box:focus-within {
+      border-color: #334155;
+    }
+
+    .prompt-sign {
+      color: var(--green);
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    #cmdInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13.5px;
+      caret-color: var(--green);
+    }
+
+    #cmdInput::placeholder {
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+        <span class="topbar-title">agent-mesh</span>
+        <span id="statusModel">· desconectado</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="chip" onclick="runQuick('/onboarding')">/onboarding</button>
+        <button class="chip" onclick="runQuick('/auth')">/auth</button>
+        <button class="chip" onclick="runQuick('/memory')">/memory</button>
+        <button class="chip" onclick="runQuick('/kpi')">/kpi</button>
+        <button class="chip" onclick="runQuick('/clear')">/clear</button>
+      </div>
+    </div>
+
+    <div class="stream-wrap" id="streamWrap">
+      <div class="stream">
+        <div id="output"></div>
+
+        <div class="prompt-box">
+          <span class="prompt-sign" id="promptSign">›</span>
+          <input
+            id="cmdInput"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Digite /auth, /memory, /kpi ou uma instrução..."
+            autofocus
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      activeModel: null,
+      tokensSavedK: 48.2,
+      minutesSaved: 255,
+      reuseRate: 78,
+      providers: [
+        { id: 'claude-3-7-sonnet', name: 'Claude Code',        url: 'https://console.anthropic.com/settings/keys', status: 'desconectado', key: '' },
+        { id: 'o3-mini',           name: 'OpenAI Codex',       url: 'https://platform.openai.com/api-keys',        status: 'desconectado', key: '' },
+        { id: 'gemini-2.5-pro',    name: 'Google Antigravity', url: 'https://aistudio.google.com/app/apikey',      status: 'desconectado', key: '' },
+        { id: 'demo-mode',         name: 'Modo Demo',          url: null,                                          status: 'disponível',   key: '' }
+      ],
+      memory: [
+        { origin: 'Claude Code', fact: 'Nunca alterar .env ou config/** sem aprovação.' }
+      ],
+      policies: [
+        { pattern: 'src/**',    status: 'permitido' },
+        { pattern: 'tests/**',  status: 'permitido' },
+        { pattern: 'config/**', status: 'bloqueado' },
+        { pattern: '.env*',     status: 'bloqueado' }
+      ]
+    };
+
+    const THEMES = [
+      { id: 'dark',     name: 'Dark (padrão)', bg: '#0d1017', surface: '#131822', border: '#1e2533', accent: '#38bdf8' },
+      { id: 'midnight', name: 'Midnight Slate', bg: '#090d16', surface: '#111827', border: '#1f2937', accent: '#34d399' },
+      { id: 'contrast', name: 'High Contrast',  bg: '#000000', surface: '#0c0c0c', border: '#262626', accent: '#fbbf24' }
+    ];
+
+    function applyTheme(t) {
+      document.documentElement.style.setProperty('--bg', t.bg);
+      document.documentElement.style.setProperty('--surface', t.surface);
+      document.documentElement.style.setProperty('--border', t.border);
+      document.documentElement.style.setProperty('--accent', t.accent);
+    }
+
+    let mode = null; // null | 'onb-theme' | 'auth-provider' | 'auth-method' | 'auth-apikey' | 'model-select' | 'policy-toggle'
+    let inOnboarding = false;
+    let selectedProvider = null;
+    let menuIndex = 0;
+    let activeMenu = null;
+
+    const history = ['/onboarding', '/auth', '/model', '/memory', '/kpi', '/policy'];
+    let histIdx = history.length;
+    const COMMANDS = ['/onboarding', '/auth', '/model', '/memory', '/memory add ', '/kpi', '/policy', '/agents', '/diff', '/clear', '/help'];
+
+    const wrapEl = document.getElementById('streamWrap');
+    const outEl = document.getElementById('output');
+    const inputEl = document.getElementById('cmdInput');
+    const promptSignEl = document.getElementById('promptSign');
+    const statusModelEl = document.getElementById('statusModel');
+
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const scrollBottom = () => { wrapEl.scrollTop = wrapEl.scrollHeight; };
+
+    function addMsg(html, cls = 'msg-sys') {
+      const el = document.createElement('div');
+      el.className = 'msg ' + cls;
+      el.innerHTML = html;
+      outEl.appendChild(el);
+      scrollBottom();
+    }
+
+    function boot() {
+      addMsg(
+        `<span class="bold">agent-mesh</span> <span class="c-muted">v0.5.0 · Uma Memória, Vários Agentes</span>\n` +
+        `<span class="c-muted">Comandos:</span> <span class="c-accent">/onboarding</span>  <span class="c-accent">/auth</span>  <span class="c-accent">/memory</span>  <span class="c-accent">/memory add &lt;regra&gt;</span>  <span class="c-accent">/kpi</span>`
+      );
+    }
+
+    // ── Onboarding Limpo (2 Etapas: Tema -> Conectar Agente UC02) ──
+    function startOnboarding() {
+      clearMenu();
+      outEl.innerHTML = '';
+      inOnboarding = true;
+      mode = 'onb-theme';
+      menuIndex = 0;
+      addMsg(
+        `<span class="bold">Bem-vindo ao agent-mesh</span> <span class="c-muted">· configuração inicial</span>\n` +
+        `<span class="c-muted">Configure seu ambiente em 2 passos rápidos (ou pressione Esc para pular).</span>`
+      );
+      renderThemeStep();
+    }
+
+    function renderThemeStep() {
+      clearMenu();
+      applyTheme(THEMES[menuIndex]);
+      const box = document.createElement('div');
+      box.className = 'menu';
+      box.innerHTML = `<div class="menu-title">Etapa 1/2 — Escolha o tema do terminal (↑/↓ e Enter, ou clique)</div>`;
+
+      THEMES.forEach((t, idx) => {
+        const row = document.createElement('div');
+        row.className = 'menu-row' + (idx === menuIndex ? ' active' : '');
+        row.innerHTML = `<span>${idx === menuIndex ? '<span class="c-accent">›</span> ' : '  '}${esc(t.name)}</span><span style="color:${t.accent}">●</span>`;
+        row.onclick = () => { menuIndex = idx; applyTheme(t); confirmThemeStep(); };
+        box.appendChild(row);
+      });
+
+      outEl.appendChild(box);
+      activeMenu = box;
+      scrollBottom();
+      promptSignEl.textContent = '1/2 ›';
+      inputEl.placeholder = 'Use ↑/↓ para testar o tema e Enter para avançar...';
+    }
+
+    function confirmThemeStep() {
+      const chosen = THEMES[menuIndex];
+      applyTheme(chosen);
+      clearMenu();
+      addMsg(`<span class="c-green">✓ Tema selecionado:</span> ${esc(chosen.name)}`);
+      mode = 'auth-provider';
+      menuIndex = 0;
+      renderProviders('Etapa 2/2 — Conecte seu primeiro agente (UC02)');
+    }
+
+    // ── UC01: Memória Compartilhada + KPI ───────────────────────────
+    function showMemory() {
+      const list = state.memory
+        .map((m, i) => `  <span class="c-muted">${i + 1}.</span> <span class="c-amber">[${esc(m.origin)}]</span> ${esc(m.fact)}`)
+        .join('\n');
+
+      addMsg(
+        `<span class="bold">Memória Compartilhada</span> <span class="c-green">● sincronizada</span>\n` +
+        `<span class="c-muted">CLAUDE.md · memory_summary.md · .gemini/brain/</span>\n\n` +
+        list + `\n\n` +
+        `<span class="c-muted">Para adicionar: /memory add &lt;nova regra&gt;</span>`
+      );
+    }
+
+    function addMemory(raw) {
+      const fact = raw.trim();
+      if (!fact) {
+        addMsg(`<span class="c-amber">Informe a regra após o comando. Ex.: /memory add Projeto usa TypeScript</span>`);
+        return;
+      }
+
+      if (state.memory.some(m => m.fact.toLowerCase() === fact.toLowerCase())) {
+        addMsg(`<span class="c-amber">⚠ Essa regra já existe na memória compartilhada (RN01).</span>`);
+        return;
+      }
+
+      const prov = state.providers.find(p => p.id === state.activeModel);
+      const origin = prov ? prov.name : 'Claude Code';
+      state.memory.push({ origin, fact });
+      state.tokensSavedK = Number((state.tokensSavedK + 1.85).toFixed(2));
+      state.minutesSaved += 12;
+      state.reuseRate = Math.min(96, state.reuseRate + 2);
+
+      addMsg(
+        `<span class="c-green">✓ Salvo e sincronizado</span> <span class="c-muted">(CLAUDE.md · Codex · Gemini)</span>\n` +
+        `  <span class="c-amber">[${esc(origin)}]</span> ${esc(fact)}\n` +
+        `<span class="c-muted">KPI atualizado: +1.85k tokens e +12 min economizados.</span>`
+      );
+    }
+
+    function showKpi() {
+      const h = Math.floor(state.minutesSaved / 60);
+      const m = String(state.minutesSaved % 60).padStart(2, '0');
+      const connected = state.providers.filter(p => p.status.startsWith('conectado')).length;
+
+      addMsg(
+        `<span class="bold">KPI Principal — Reutilização de Memória</span>\n` +
+        `<div class="kpi-grid">` +
+          `<div class="kpi-card"><div class="kpi-label">Redução de reexplicações</div><div class="kpi-val c-green">${state.reuseRate}%</div></div>` +
+          `<div class="kpi-card"><div class="kpi-label">Tokens economizados</div><div class="kpi-val c-accent">${state.tokensSavedK.toFixed(1)}k</div></div>` +
+          `<div class="kpi-card"><div class="kpi-label">Tempo poupado</div><div class="kpi-val c-green">~${h}h ${m}m</div></div>` +
+          `<div class="kpi-card"><div class="kpi-label">Fatos · Agentes ativos</div><div class="kpi-val">${state.memory.length} regras · ${connected}/3</div></div>` +
+        `</div>`
+      );
+    }
+
+    // ── UC02: Conectar e Autenticar Agentes (/auth) ─────────────────
+    function clearMenu() {
+      if (activeMenu && activeMenu.parentNode) activeMenu.parentNode.removeChild(activeMenu);
+      activeMenu = null;
+    }
+
+    function startAuth() {
+      inOnboarding = false;
+      mode = 'auth-provider';
+      menuIndex = 0;
+      renderProviders();
+    }
+
+    function renderProviders(customTitle) {
+      clearMenu();
+      const box = document.createElement('div');
+      box.className = 'menu';
+      box.innerHTML = `<div class="menu-title">${esc(customTitle || 'Conectar agente (↑/↓ e Enter, ou clique · Esc para sair)')}</div>`;
+
+      state.providers.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'menu-row' + (idx === menuIndex ? ' active' : '');
+        const dot = p.status.startsWith('conectado')
+          ? `<span class="c-green">● ${esc(p.status)}</span>`
+          : (p.id === 'demo-mode' ? `<span class="c-amber">○ ${esc(p.status)}</span>` : `<span class="c-muted">○ ${esc(p.status)}</span>`);
+        const keyTxt = p.key ? ` <span class="c-muted">(${esc(p.key)})</span>` : '';
+        row.innerHTML = `<span>${idx === menuIndex ? '<span class="c-accent">›</span> ' : '  '}${esc(p.name)}${keyTxt}</span>${dot}`;
+        row.onclick = () => { menuIndex = idx; pickProvider(); };
+        box.appendChild(row);
+      });
+
+      outEl.appendChild(box);
+      activeMenu = box;
+      scrollBottom();
+      promptSignEl.textContent = 'auth ›';
+      inputEl.placeholder = 'Use ↑/↓ e Enter (ou clique) para selecionar o agente...';
+    }
+
+    function pickProvider() {
+      selectedProvider = state.providers[menuIndex];
+      clearMenu();
+
+      if (selectedProvider.id === 'demo-mode') {
+        state.activeModel = 'demo-mode';
+        selectedProvider.status = 'conectado (demo)';
+        statusModelEl.textContent = '· demo-mode';
+        addMsg(`<span class="c-green">✓ Modo Demo ativado</span> <span class="c-muted">(sem consumo de API)</span>`);
+        resetInput();
+        return;
+      }
+
+      mode = 'auth-method';
+      menuIndex = 0;
+      renderMethods();
+    }
+
+    function renderMethods() {
+      clearMenu();
+      const box = document.createElement('div');
+      box.className = 'menu';
+      box.innerHTML = `<div class="menu-title">Autenticar ${esc(selectedProvider.name)}</div>`;
+
+      const opts = [
+        { label: 'Informar API Key', sub: 'salva localmente mascarada' },
+        { label: 'Abrir link de autenticação (OAuth)', sub: selectedProvider.url },
+        { label: 'Usar Modo Demo', sub: 'simulado sem chave' }
+      ];
+
+      opts.forEach((o, idx) => {
+        const row = document.createElement('div');
+        row.className = 'menu-row' + (idx === menuIndex ? ' active' : '');
+        row.innerHTML = `<span>${idx === menuIndex ? '<span class="c-accent">›</span> ' : '  '}${esc(o.label)}</span><span class="c-muted">${esc(o.sub)}</span>`;
+        row.onclick = () => { menuIndex = idx; pickMethod(); };
+        box.appendChild(row);
+      });
+
+      outEl.appendChild(box);
+      activeMenu = box;
+      scrollBottom();
+    }
+
+    function pickMethod() {
+      clearMenu();
+      if (menuIndex === 2) {
+        state.activeModel = 'demo-mode';
+        statusModelEl.textContent = '· demo-mode';
+        addMsg(`<span class="c-green">✓ Modo Demo ativado</span>`);
+        resetInput();
+        return;
+      }
+
+      if (menuIndex === 1) {
+        try { window.open(selectedProvider.url, '_blank', 'noopener,noreferrer'); } catch (_) {}
+        selectedProvider.status = 'conectado (OAuth)';
+        selectedProvider.key = 'oauth-******';
+        state.activeModel = selectedProvider.id;
+        statusModelEl.textContent = '· ' + selectedProvider.id;
+        addMsg(
+          `<span class="c-green">✓ ${esc(selectedProvider.name)} conectado via OAuth</span>\n` +
+          `<span class="c-muted">Link:</span> <a class="link" href="${selectedProvider.url}" target="_blank" rel="noopener noreferrer">${selectedProvider.url}</a>`
+        );
+        resetInput();
+        return;
+      }
+
+      mode = 'auth-apikey';
+      addMsg(`<span class="c-muted">Cole a API Key de ${esc(selectedProvider.name)} abaixo (Enter em branco ativa Modo Demo):</span>`);
+      promptSignEl.textContent = 'key ›';
+      inputEl.type = 'password';
+      inputEl.value = '';
+      inputEl.placeholder = 'sk-...';
+      inputEl.focus();
+    }
+
+    function submitApiKey(val) {
+      const key = val.trim();
+      if (!key) {
+        state.activeModel = 'demo-mode';
+        statusModelEl.textContent = '· demo-mode';
+        addMsg(`<span class="c-amber">Modo Demo ativado.</span>`);
+        resetInput();
+        return;
+      }
+
+      if (key.length < 6) {
+        addMsg(`<span class="c-red">✗ Chave inválida (mínimo 6 caracteres). Tente novamente.</span>`);
+        inputEl.value = '';
+        inputEl.focus();
+        return;
+      }
+
+      const masked = key.slice(0, 4) + '********';
+      selectedProvider.status = 'conectado';
+      selectedProvider.key = masked;
+      state.activeModel = selectedProvider.id;
+      statusModelEl.textContent = '· ' + selectedProvider.id;
+
+      addMsg(`<span class="c-green">✓ ${esc(selectedProvider.name)} conectado</span> <span class="c-muted">(${esc(masked)} · salvo localmente)</span>`);
+      resetInput();
+    }
+
+    function resetInput() {
+      const wasOnboarding = inOnboarding;
+      inOnboarding = false;
+      mode = null;
+      selectedProvider = null;
+      clearMenu();
+      inputEl.type = 'text';
+      inputEl.value = '';
+      promptSignEl.textContent = '›';
+      inputEl.placeholder = 'Digite /auth, /memory, /kpi ou uma instrução...';
+      if (wasOnboarding) {
+        addMsg(`<span class="c-muted">Tudo pronto. Use <span class="c-accent">/memory</span>, <span class="c-accent">/memory add &lt;regra&gt;</span>, <span class="c-accent">/kpi</span> ou <span class="c-accent">/auth</span>.</span>`);
+      }
+      inputEl.focus();
+    }
+
+    // ── /model (Trocar Modelo Ativo) ────────────────────────────────
+    function startModelSelect() {
+      mode = 'model-select';
+      menuIndex = Math.max(0, state.providers.findIndex(p => p.id === state.activeModel));
+      renderModelMenu();
+    }
+
+    function renderModelMenu() {
+      clearMenu();
+      const box = document.createElement('div');
+      box.className = 'menu';
+      box.innerHTML = `<div class="menu-title">Selecionar modelo ativo (↑/↓ e Enter, ou clique · Esc para sair)</div>`;
+
+      state.providers.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'menu-row' + (idx === menuIndex ? ' active' : '');
+        const isCurrent = p.id === state.activeModel;
+        const badge = isCurrent
+          ? `<span class="c-green">● ativo</span>`
+          : `<span class="c-muted">${esc(p.id)}</span>`;
+        row.innerHTML = `<span>${idx === menuIndex ? '<span class="c-accent">›</span> ' : '  '}${esc(p.name)}</span>${badge}`;
+        row.onclick = () => { menuIndex = idx; confirmModelSelect(); };
+        box.appendChild(row);
+      });
+
+      outEl.appendChild(box);
+      activeMenu = box;
+      scrollBottom();
+      promptSignEl.textContent = 'model ›';
+      inputEl.placeholder = 'Use ↑/↓ e Enter para trocar o modelo...';
+    }
+
+    function confirmModelSelect() {
+      const chosen = state.providers[menuIndex];
+      state.activeModel = chosen.id;
+      statusModelEl.textContent = '· ' + chosen.id;
+      clearMenu();
+      addMsg(`<span class="c-green">✓ Modelo ativo:</span> ${esc(chosen.name)} <span class="c-muted">(${esc(chosen.id)})</span>`);
+      resetInput();
+    }
+
+    // ── /policy (Guardião de Escopo) ────────────────────────────────
+    function startPolicyMenu() {
+      mode = 'policy-toggle';
+      menuIndex = 0;
+      renderPolicyMenu();
+    }
+
+    function renderPolicyMenu() {
+      clearMenu();
+      const box = document.createElement('div');
+      box.className = 'menu';
+      box.innerHTML = `<div class="menu-title">Políticas de escopo (Enter ou clique alterna permitido/bloqueado · Esc para sair)</div>`;
+
+      state.policies.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'menu-row' + (idx === menuIndex ? ' active' : '');
+        const badge = p.status === 'permitido'
+          ? `<span class="c-green">● permitido</span>`
+          : `<span class="c-red">● bloqueado</span>`;
+        row.innerHTML = `<span>${idx === menuIndex ? '<span class="c-accent">›</span> ' : '  '}${esc(p.pattern)}</span>${badge}`;
+        row.onclick = () => { menuIndex = idx; toggleSelectedPolicy(); };
+        box.appendChild(row);
+      });
+
+      outEl.appendChild(box);
+      activeMenu = box;
+      scrollBottom();
+      promptSignEl.textContent = 'policy ›';
+      inputEl.placeholder = 'Enter alterna status · Esc para voltar...';
+    }
+
+    function toggleSelectedPolicy() {
+      const p = state.policies[menuIndex];
+      p.status = p.status === 'permitido' ? 'bloqueado' : 'permitido';
+      renderPolicyMenu();
+    }
+
+    function showAgents() {
+      const list = state.providers.map(p => {
+        const dot = p.status.startsWith('conectado') ? `<span class="c-green">● ${esc(p.status)}</span>` : `<span class="c-muted">○ ${esc(p.status)}</span>`;
+        return `  ${esc(p.name.padEnd(20))} ${dot}`;
+      }).join('\n');
+      addMsg(`<span class="bold">Agentes do Cluster</span>\n${list}\n\n<span class="c-muted">Use /auth para conectar ou /model para alternar o modelo ativo.</span>`);
+    }
+
+    function showDiff() {
+      addMsg(
+        `<span class="bold">Último Patch (src/App.jsx)</span>\n` +
+        `<span class="c-muted">  1  import React from 'react';</span>\n` +
+        `<span class="c-red">  2 - const cache = false;</span>\n` +
+        `<span class="c-green">  2 + const cache = true; // memória compartilhada aplicada</span>\n` +
+        `<span class="c-muted">  3  export default function App() { ... }</span>`
+      );
+    }
+
+    // ── Chat / Execução de Comandos ─────────────────────────────────
+    function exec(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+
+      addMsg(esc(cmd), 'msg-user');
+      if (history[history.length - 1] !== cmd) history.push(cmd);
+      histIdx = history.length;
+
+      if (cmd === '/onboarding') { startOnboarding(); return; }
+      if (cmd === '/auth') { startAuth(); return; }
+      if (cmd === '/model') { startModelSelect(); return; }
+      if (cmd === '/policy') { startPolicyMenu(); return; }
+      if (cmd === '/agents') { showAgents(); return; }
+      if (cmd === '/diff') { showDiff(); return; }
+      if (cmd === '/memory') { showMemory(); return; }
+      if (cmd.startsWith('/memory add')) { addMemory(cmd.slice('/memory add'.length)); return; }
+      if (cmd === '/kpi') { showKpi(); return; }
+      if (cmd === '/clear') { outEl.innerHTML = ''; boot(); return; }
+      if (cmd === '/help') {
+        addMsg(
+          `<span class="c-accent">/onboarding</span>         Refazer configuração inicial (tema + agente)\n` +
+          `<span class="c-accent">/auth</span>               Conectar agente (API Key, OAuth ou Demo)\n` +
+          `<span class="c-accent">/model</span>              Trocar modelo ativo (Claude, Codex, Antigravity)\n` +
+          `<span class="c-accent">/memory</span>             Ver memória compartilhada sincronizada\n` +
+          `<span class="c-accent">/memory add &lt;regra&gt;</span> Adicionar regra e atualizar KPI\n` +
+          `<span class="c-accent">/kpi</span>                Ver KPI de reutilização de memória\n` +
+          `<span class="c-accent">/policy</span>             Alternar permissões de escopo (Sandbox)\n` +
+          `<span class="c-accent">/agents</span>             Ver status dos agentes no cluster\n` +
+          `<span class="c-accent">/diff</span>               Ver último patch Git aplicado\n` +
+          `<span class="c-accent">/clear</span>              Limpar tela`
+        );
+        return;
+      }
+
+      if (cmd.startsWith('/')) {
+        addMsg(`<span class="c-red">Comando desconhecido:</span> ${esc(cmd)} <span class="c-muted">(use /help)</span>`);
+        return;
+      }
+
+      const lower = cmd.toLowerCase();
+      if (lower.includes('.env') || lower.includes('config/')) {
+        addMsg(`<span class="c-red">✗ Bloqueado pelo Policy Sandbox:</span> caminho protegido não pode ser alterado.`);
+        return;
+      }
+
+      state.tokensSavedK = Number((state.tokensSavedK + 1.2).toFixed(2));
+      state.minutesSaved += 8;
+      addMsg(
+        `<span class="c-green">✓ Memória aplicada</span> <span class="c-muted">(${state.memory.length} regras reutilizadas · +1.2k tokens economizados)</span>\n` +
+        `Instrução executada com <span class="c-accent">${esc(state.activeModel)}</span> sem necessidade de reexplicar o contexto do projeto.`
+      );
+    }
+
+    function runQuick(cmd) {
+      if (mode) resetInput();
+      exec(cmd);
+      inputEl.focus();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        resetInput();
+        outEl.innerHTML = '';
+        boot();
+        return;
+      }
+
+      if (mode === 'onb-theme') {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          menuIndex = (menuIndex - 1 + THEMES.length) % THEMES.length;
+          renderThemeStep();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          menuIndex = (menuIndex + 1) % THEMES.length;
+          renderThemeStep();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          confirmThemeStep();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          inOnboarding = false;
+          resetInput();
+          outEl.innerHTML = '';
+          boot();
+        }
+        return;
+      }
+
+      if (mode === 'auth-provider' || mode === 'auth-method') {
+        const max = mode === 'auth-provider' ? state.providers.length : 3;
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          menuIndex = (menuIndex - 1 + max) % max;
+          mode === 'auth-provider' ? renderProviders(inOnboarding ? 'Etapa 2/2 — Conecte seu primeiro agente (UC02)' : null) : renderMethods();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          menuIndex = (menuIndex + 1) % max;
+          mode === 'auth-provider' ? renderProviders(inOnboarding ? 'Etapa 2/2 — Conecte seu primeiro agente (UC02)' : null) : renderMethods();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          mode === 'auth-provider' ? pickProvider() : pickMethod();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          resetInput();
+        }
+        return;
+      }
+
+      if (mode === 'model-select') {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          menuIndex = (menuIndex - 1 + state.providers.length) % state.providers.length;
+          renderModelMenu();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          menuIndex = (menuIndex + 1) % state.providers.length;
+          renderModelMenu();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          confirmModelSelect();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          resetInput();
+        }
+        return;
+      }
+
+      if (mode === 'policy-toggle') {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          menuIndex = (menuIndex - 1 + state.policies.length) % state.policies.length;
+          renderPolicyMenu();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          menuIndex = (menuIndex + 1) % state.policies.length;
+          renderPolicyMenu();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          toggleSelectedPolicy();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          resetInput();
+        }
+        return;
+      }
+
+      if (mode === 'auth-apikey') {
+        if (e.key === 'Escape') { e.preventDefault(); resetInput(); }
+        else if (e.key === 'Enter') { e.preventDefault(); submitApiKey(inputEl.value); }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = inputEl.value;
+        inputEl.value = '';
+        exec(v);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (histIdx > 0) inputEl.value = history[--histIdx];
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (histIdx < history.length - 1) inputEl.value = history[++histIdx];
+        else { histIdx = history.length; inputEl.value = ''; }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const q = inputEl.value.toLowerCase();
+        const m = COMMANDS.find(c => c.startsWith(q) && c !== q);
+        if (m) inputEl.value = m;
+      }
+    });
+
+    document.getElementById('app').addEventListener('click', (e) => {
+      if (e.target.tagName !== 'A' && e.target.tagName !== 'BUTTON') inputEl.focus();
+    });
+
+    startOnboarding();
+    inputEl.focus();
+  </script>
+</body>
 </html>
