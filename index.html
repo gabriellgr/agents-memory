@@ -729,11 +729,38 @@
         return;
       }
 
+      // Gera um diff mockado limpo e contextual com base no prompt
+      const atMatch = cmd.match(/@([a-zA-Z0-9_\-\.\/]+)/);
+      let targetFile = atMatch ? atMatch[1] : 'src/App.jsx';
+      let oldLine = '  return <MainView cache={false} />;';
+      let newLine = `  return <MainView cache={true} />; // ${cmd.slice(0, 42)}`;
+
+      if (lower.includes('fonte') || lower.includes('font') || lower.includes('css') || lower.includes('cor')) {
+        targetFile = atMatch ? atMatch[1] : 'src/index.css';
+        oldLine = '  font-size: 13.5px;';
+        newLine = '  font-size: 15px; /* atualizado pelo agente */';
+      } else if (lower.includes('porta') || lower.includes('vite') || lower.includes('server')) {
+        targetFile = atMatch ? atMatch[1] : 'vite.config.js';
+        oldLine = '  server: { port: 3000 }';
+        newLine = '  server: { port: 5173 } // regra da memória compartilhada';
+      } else if (lower.includes('auth') || lower.includes('login') || lower.includes('chave')) {
+        targetFile = atMatch ? atMatch[1] : 'src/middlewares/auth.ts';
+        oldLine = '  if (!token) return next();';
+        newLine = '  if (!validateToken(token)) return res.status(401).end();';
+      }
+
       state.tokensSavedK = Number((state.tokensSavedK + 1.2).toFixed(2));
       state.minutesSaved += 8;
+      const modelLabel = state.activeModel || 'demo-mode';
+
       addMsg(
         `<span class="c-green">✓ Memória aplicada</span> <span class="c-muted">(${state.memory.length} regras reutilizadas · +1.2k tokens economizados)</span>\n` +
-        `Instrução executada com <span class="c-accent">${esc(state.activeModel)}</span> sem necessidade de reexplicar o contexto do projeto.`
+        `<span class="c-muted">Arquivo:</span> <span class="c-accent">${esc(targetFile)}</span> <span class="c-muted">· ${esc(modelLabel)} · 2.1s</span>\n` +
+        `<div style="margin:6px 0;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:12.5px;">` +
+          `<div class="c-red">- ${esc(oldLine)}</div>` +
+          `<div class="c-green">+ ${esc(newLine)}</div>` +
+        `</div>` +
+        `<span class="c-green">✓ Patch aplicado</span> <span class="c-muted">· 3 testes unitários passaram</span>`
       );
     }
 
